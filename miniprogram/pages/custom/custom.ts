@@ -23,7 +23,7 @@ interface DailyWrongPackView {
 Page({
   data: {
     playType: 'matching' as 'matching' | 'quiz',
-    bookId: 'high_school' as BookId,
+    bookId: 'postgraduate' as BookId,
     scope: 'all' as Scope,
     count: 20,
     useAll: false,

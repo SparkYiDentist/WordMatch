@@ -1,6 +1,6 @@
 export type GameMode = 'endless' | 'level' | 'custom'
 export type PlayType = 'matching' | 'quiz'
-export type BookId = 'high_school' | 'cet4' | 'cet6' | 'medical'
+export type BookId = 'postgraduate' | 'cet4' | 'cet6' | 'medical'
 export type CardSide = 'english' | 'chinese'
 export type CardVisualState = 'idle' | 'selected' | 'correct' | 'wrong' | 'waiting' | 'removing' | 'entering'
 

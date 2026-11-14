@@ -164,9 +164,9 @@ Page({
     }
   },
   startEndless() {
-    const bookIds = ['high_school', 'cet4', 'cet6', 'medical'] as const
+    const bookIds = ['postgraduate', 'cet4', 'cet6', 'medical'] as const
     wx.showActionSheet({
-      itemList: ['高中英语', '大学英语四级 CET-4', '大学英语六级 CET-6', '医护英语'],
+      itemList: ['考研英语', '大学英语四级 CET-4', '大学英语六级 CET-6', '医护英语'],
       success: result => {
         const bookId = bookIds[result.tapIndex]
         if (!bookId) return

@@ -23,7 +23,7 @@ const makeWord = (id, english, matchMeaning) => ({
   english,
   matchMeaning,
   fullMeaning: matchMeaning,
-  bookIds: ['high_school'],
+  bookIds: ['postgraduate'],
 })
 
 test('四选一生成唯一且恰好一个正确答案，并尊重指定答案位置', () => {
@@ -214,8 +214,8 @@ test('星级阈值正确', () => {
 
 test('一百个关卡各取 20 个且关内不重复、同关结果稳定', () => {
   for (let level = 1; level <= modes.LEVEL_COUNT; level += 1) {
-    const words = vocabulary.getLevelWords('high_school', level)
-    const repeated = vocabulary.getLevelWords('high_school', level)
+    const words = vocabulary.getLevelWords('postgraduate', level)
+    const repeated = vocabulary.getLevelWords('postgraduate', level)
     assert.equal(words.length, 20)
     assert.equal(new Set(words.map(word => word.id)).size, 20)
     assert.deepEqual(words.map(word => word.id), repeated.map(word => word.id))
@@ -223,14 +223,28 @@ test('一百个关卡各取 20 个且关内不重复、同关结果稳定', () =
 })
 
 test('三套正式词库可查询，自选空范围安全返回空数组', () => {
-  assert.ok(vocabulary.getBookCount('high_school') > 6000)
+  assert.ok(vocabulary.getBookCount('postgraduate') > 9000)
   assert.ok(vocabulary.getBookCount('cet4') > 5000)
   assert.ok(vocabulary.getBookCount('cet6') > 5000)
-  const sample = vocabulary.getWords('high_school', 20)
-  const wrong = vocabulary.getAvailableWordIds('high_school', 'wrong', [], sample.slice(0, 2).map(word => word.id))
+  const sample = vocabulary.getWords('postgraduate', 20)
+  const wrong = vocabulary.getAvailableWordIds('postgraduate', 'wrong', [], sample.slice(0, 2).map(word => word.id))
   const empty = vocabulary.getAvailableWordIds('cet6', 'wrong', [], ['not-a-real-id'])
   assert.deepEqual(wrong.sort(), sample.slice(0, 2).map(word => word.id).sort())
   assert.equal(empty.length, 0)
+})
+
+test('考研词库包含音标并兼容旧高中词库偏好', () => {
+  const abandon = vocabulary.lookupWord('abandon').candidates
+    .find(word => word.bookIds.includes('postgraduate'))
+  assert.ok(abandon)
+  assert.ok(abandon.phonetic)
+  global.wx = {
+    getStorageSync: key => key === 'wordmatch:v2:settings' ? { bookId: 'high_school' } : undefined,
+    setStorageSync: () => undefined,
+    showToast: () => undefined,
+  }
+  const storage = require('../.test-build/services/storage.js')
+  assert.equal(storage.getPreferredBook(), 'postgraduate')
 })
 
 test('统一词库接口返回稳定 ID、完整释义且排除当前词条', () => {

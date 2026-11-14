@@ -470,12 +470,13 @@ export const getPreferredBook = (): BookId => {
     const stored: unknown = wx.getStorageSync(SETTINGS_KEY)
     if (stored && typeof stored === 'object') {
       const bookId = (stored as { bookId?: unknown }).bookId
-      if (bookId === 'high_school' || bookId === 'cet4' || bookId === 'cet6' || bookId === 'medical') return bookId
+      if (bookId === 'high_school') return 'postgraduate'
+      if (bookId === 'postgraduate' || bookId === 'cet4' || bookId === 'cet6' || bookId === 'medical') return bookId
     }
   } catch (_error) {
-    // Settings are optional; fall back to the high-school book.
+    // Settings are optional; fall back to the postgraduate book.
   }
-  return 'high_school'
+  return 'postgraduate'
 }
 
 export const setPreferredBook = (bookId: BookId): void => {

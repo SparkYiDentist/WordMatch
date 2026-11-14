@@ -56,7 +56,7 @@ interface QuizDraft {
 const DRAFT_KEY = 'wordmatch:v1:quizDraft'
 const REVIEW_KEY = 'wordmatch:v1:quizReviewWords'
 let mode: QuizMode = 'endless'
-let bookId: BookId = 'high_school'
+let bookId: BookId = 'postgraduate'
 let scope: Scope = 'all'
 let source: 'system' | 'personal_pack' = 'system'
 let packId = ''
@@ -87,7 +87,9 @@ let practiceSettings: PracticeSettings
 let lastEndlessReminderAt = 0
 
 const parseBookId = (value: string | undefined): BookId => (
-  value === 'cet4' || value === 'cet6' || value === 'medical' ? value : 'high_school'
+  value === 'cet4' || value === 'cet6' || value === 'medical' || value === 'postgraduate'
+    ? value
+    : 'postgraduate'
 )
 
 const formatDuration = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
@@ -360,7 +362,7 @@ Page({
       accuracy: firstTryAccuracy(firstResults),
       entry,
       forms: formsForEntry(entry?.wordForms),
-      bookLabels: (entry?.bookIds || question.word.bookIds).map(id => id === 'high_school' ? '高中' : id === 'cet4' ? 'CET-4' : id === 'cet6' ? 'CET-6' : '医护英语'),
+      bookLabels: (entry?.bookIds || question.word.bookIds).map(id => id === 'postgraduate' ? '考研' : id === 'cet4' ? 'CET-4' : id === 'cet6' ? 'CET-6' : '医护英语'),
       synonymsText: (entry?.synonyms || []).join(' · '),
       antonymsText: (entry?.antonyms || []).join(' · '),
     }, () => {
@@ -654,7 +656,7 @@ Page({
         word: question.word,
         options: question.options.map(option => ({ ...option, state: option.correct && answeredCorrect ? 'correct' as const : selectedWrongIds.has(option.id) ? 'wrong' as const : 'idle' as const })),
         entry, forms: formsForEntry(entry?.wordForms),
-        bookLabels: (entry?.bookIds || question.word.bookIds).map(id => id === 'high_school' ? '高中' : id === 'cet4' ? 'CET-4' : id === 'cet6' ? 'CET-6' : '医护英语'),
+        bookLabels: (entry?.bookIds || question.word.bookIds).map(id => id === 'postgraduate' ? '考研' : id === 'cet4' ? 'CET-4' : id === 'cet6' ? 'CET-6' : '医护英语'),
         synonymsText: (entry?.synonyms || []).join(' · '), antonymsText: (entry?.antonyms || []).join(' · '),
         phase: stored.answeredCorrect ? 'explanation' : stored.phase,
         questionNumber: stored.questionNumber, completedWords: stored.completedWords,

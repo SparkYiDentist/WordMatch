@@ -15,7 +15,7 @@ The upstream project marks the extended terminology table as unverified. WordMat
 - Project: `KyleBing/english-vocabulary`
 - Repository: https://github.com/KyleBing/english-vocabulary
 - Imported commit: `c4c6c80879ff17d7025c28fb853a4991c8e6be6a`
-- Imported files: `full_line_jsonl/sentence/正序/高中.jsonl`, `四级.jsonl`, `六级.jsonl`
+- Imported files: `full_line_jsonl/sentence/正序/考研.jsonl`, `四级.jsonl`, `六级.jsonl`
 - Repository license: BSD 3-Clause License, Copyright (c) 2022-2026, KyleBing
 
 The upstream repository states that its data lineage is `kajweb/dict` → `KyleBing/dict` → `KyleBing/english-vocabulary`. The repository does not separately document the licensing provenance of every dictionary definition, translation, phonetic transcription, phrase, or example sentence. WordMatch imports only word heads, Chinese translations, parts of speech, and phonetic transcriptions, but downstream users should still complete their own rights review before commercial distribution.

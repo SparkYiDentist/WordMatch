@@ -27,10 +27,10 @@ https://cdn.jsdelivr.net
 
 ## 单词发音
 
-9,384 个本地词库词条的发音文件托管在 `remote-assets/word-audio`，其中医护英语演示词库 2,000 词已完整覆盖。音频不会进入小程序上传包；配对模式点击英文卡片，或在四选一、词典详情点击单词时，才会下载对应 MP3，之后从 `wordmatch-cache/audio/words-v1` 读取本地缓存。
+9,627 个本地词库词形的发音文件托管在 `remote-assets/word-audio`，考研英语 5,047 个不同拼写和医护英语 2,000 词均已完整覆盖。音频不会进入小程序上传包；配对模式点击英文卡片，或在四选一、词典详情点击单词时，才会下载对应 MP3，之后从 `wordmatch-cache/audio/words-v1` 读取本地缓存。
 
 发音文件使用标准化英文的 SHA-256 前 24 位作为稳定路径，不需要下载整份远程索引。用户自行导入且尚未生成语音的词条会提示发音暂不可用，不影响词包和答题流程。
 
 ## 词库
 
-运行时使用无损压缩词库 `miniprogram/data/vocabulary/generated-compressed-data.ts`，医护英语演示词库额外包含 2,000 个词条、IPA 音标和中文释义。重建方式见 [scripts/README.md](./scripts/README.md)。
+运行时使用无损压缩词库 `miniprogram/data/vocabulary/generated-compressed-data.ts`，包含考研英语、CET-4、CET-6；医护英语额外包含 2,000 个词条、IPA 音标和中文释义。重建方式见 [scripts/README.md](./scripts/README.md)。

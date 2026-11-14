@@ -6,6 +6,7 @@ import argparse
 import hashlib
 import json
 import os
+import shutil
 import sys
 import tempfile
 import time
@@ -131,10 +132,27 @@ def main() -> int:
     sys.path.insert(0, str(args.dependencies.resolve()))
     os.environ.setdefault("ORT_LOG_SEVERITY_LEVEL", "3")
 
+    import espeakng_loader  # type: ignore
+
+    # espeak-ng cannot reliably initialize its data files from a Unicode-heavy
+    # Windows project path. Mirror the small runtime into the ASCII temporary
+    # directory used for inference and point phonemizer at that copy.
+    espeak_library_source = Path(espeakng_loader.get_library_path()).resolve()
+    espeak_data_source = Path(espeakng_loader.get_data_path()).resolve()
+    espeak_library = runtime_temp / espeak_library_source.name
+    espeak_data = runtime_temp / "espeak-ng-data"
+    if not espeak_library.exists():
+        shutil.copy2(espeak_library_source, espeak_library)
+    if not espeak_data.exists():
+        shutil.copytree(espeak_data_source, espeak_data)
+    os.environ["PHONEMIZER_ESPEAK_LIBRARY"] = str(espeak_library)
+    os.environ["PHONEMIZER_ESPEAK_DATA_PATH"] = str(espeak_data)
+
     import lameenc  # type: ignore
     import numpy as np  # type: ignore
     import onnxruntime as ort  # type: ignore
     from kokoro_onnx import Kokoro  # type: ignore
+    from kokoro_onnx.config import EspeakConfig  # type: ignore
 
     model_path = args.model.resolve()
     voices_path = args.voices.resolve()
@@ -208,7 +226,14 @@ def main() -> int:
         sess_options=session_options,
         providers=["CPUExecutionProvider"],
     )
-    kokoro = Kokoro.from_session(session, str(voices_path))
+    kokoro = Kokoro.from_session(
+        session,
+        str(voices_path),
+        espeak_config=EspeakConfig(
+            lib_path=str(espeak_library),
+            data_path=str(espeak_data),
+        ),
+    )
     if args.voice not in kokoro.get_voices():
         raise ValueError(f"Voice is not available: {args.voice}")
 

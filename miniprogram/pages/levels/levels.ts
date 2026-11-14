@@ -123,7 +123,7 @@ Page({
     chapters: [] as ChapterItem[],
     currentLevel: 1,
     currentChapterNumber: 1,
-    bookLabel: '高中英语',
+    bookLabel: '考研英语',
     playType: 'matching' as PlayType,
     pressedLevel: 0,
     celebratingLevel: 0,
@@ -159,7 +159,7 @@ Page({
         ? '大学英语六级'
         : bookId === 'medical'
           ? '医护英语'
-          : '高中英语'
+          : '考研英语'
     const completionEvent = consumeLevelCompletionEvent(this.data.playType)
     this.setData({
       chapters: map.chapters,

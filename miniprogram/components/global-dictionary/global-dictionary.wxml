@@ -74,7 +74,7 @@
             <text class="result-row__meaning">{{item.matchMeaning}}</text>
             <view class="result-row__tags">
               <text class="match-tag">{{item.matchLabel}}</text>
-              <text wx:for="{{item.bookIds}}" wx:for-item="book" wx:key="*this" class="book-dot">{{book === 'high_school' ? '高中' : book === 'cet4' ? 'CET-4' : book === 'cet6' ? 'CET-6' : '医护英语'}}</text>
+              <text wx:for="{{item.bookIds}}" wx:for-item="book" wx:key="*this" class="book-dot">{{book === 'postgraduate' ? '考研' : book === 'cet4' ? 'CET-4' : book === 'cet6' ? 'CET-6' : '医护英语'}}</text>
             </view>
           </view>
           <text class="result-row__arrow">›</text>
@@ -85,7 +85,7 @@
       <view wx:else class="empty-state">
         <view class="empty-state__mark">?</view>
         <text class="empty-state__title">没有找到“{{query}}”</text>
-        <text class="empty-state__desc">离线词库范围为高中、CET-4 和 CET-6。可检查拼写，或换用更短的关键词。</text>
+        <text class="empty-state__desc">离线词库范围为考研、CET-4、CET-6 和医护英语。可检查拼写，或换用更短的关键词。</text>
       </view>
     </scroll-view>
 

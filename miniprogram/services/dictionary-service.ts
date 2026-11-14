@@ -7,8 +7,8 @@ import { VOCABULARY_SOURCE_COMMIT } from '../data/vocabulary/generated-meta'
 import { BookId } from '../engine/types'
 import { DictionaryEntry, DictionarySense } from './dictionary-types'
 
-const BOOK_IDS: BookId[] = ['high_school', 'cet4', 'cet6', 'medical']
-const BOOK_MASKS: Record<BookId, number> = { high_school: 1, cet4: 2, cet6: 4, medical: 8 }
+const BOOK_IDS: BookId[] = ['postgraduate', 'cet4', 'cet6', 'medical']
+const BOOK_MASKS: Record<BookId, number> = { postgraduate: 1, cet4: 2, cet6: 4, medical: 8 }
 
 export const getDictionaryEntry = (wordId: string): DictionaryEntry | null => {
   const anchor = ALL_VOCABULARY_DATA.find(tuple => tuple[0] === wordId)

@@ -4,7 +4,7 @@ import path from 'node:path'
 import process from 'node:process'
 
 const BOOKS = [
-  { id: 'high_school', label: '高中', file: '高中.jsonl', mask: 1 },
+  { id: 'postgraduate', label: '考研', file: '考研.jsonl', mask: 1 },
   { id: 'cet4', label: 'CET-4', file: '四级.jsonl', mask: 2 },
   { id: 'cet6', label: 'CET-6', file: '六级.jsonl', mask: 4 },
 ]
@@ -316,13 +316,13 @@ await writeFile(path.join(reportDir, 'vocabulary-stats.json'), `${JSON.stringify
 
 const markdown = `# WordMatch 词库统计报告\n\n`
   + `上游提交：\`${sourceCommit}\`（相同输入生成相同运行时数据与统计结果）\n\n`
-  + `| 统计指标 | 高中 | CET-4 | CET-6 |\n|---|---:|---:|---:|\n`
-  + `| 原始词条数量 | ${bookStats.high_school.rawEntries} | ${bookStats.cet4.rawEntries} | ${bookStats.cet6.rawEntries} |\n`
-  + `| 清洗后有效义项数 | ${bookStats.high_school.validSenseEntries} | ${bookStats.cet4.validSenseEntries} | ${bookStats.cet6.validSenseEntries} |\n`
-  + `| 重复义项行数 | ${bookStats.high_school.duplicateSenseRows} | ${bookStats.cet4.duplicateSenseRows} | ${bookStats.cet6.duplicateSenseRows} |\n`
-  + `| 缺少中文释义数 | ${bookStats.high_school.missingChineseMeaning} | ${bookStats.cet4.missingChineseMeaning} | ${bookStats.cet6.missingChineseMeaning} |\n`
-  + `| 需要人工检查的义项数 | ${bookStats.high_school.manualReviewEntries} | ${bookStats.cet4.manualReviewEntries} | ${bookStats.cet6.manualReviewEntries} |\n`
-  + `| 逻辑编码大小（含跨库重复） | ${bookStats.high_school.logicalEncodedBytes} B | ${bookStats.cet4.logicalEncodedBytes} B | ${bookStats.cet6.logicalEncodedBytes} B |\n\n`
+  + `| 统计指标 | 考研 | CET-4 | CET-6 |\n|---|---:|---:|---:|\n`
+  + `| 原始词条数量 | ${bookStats.postgraduate.rawEntries} | ${bookStats.cet4.rawEntries} | ${bookStats.cet6.rawEntries} |\n`
+  + `| 清洗后有效义项数 | ${bookStats.postgraduate.validSenseEntries} | ${bookStats.cet4.validSenseEntries} | ${bookStats.cet6.validSenseEntries} |\n`
+  + `| 重复义项行数 | ${bookStats.postgraduate.duplicateSenseRows} | ${bookStats.cet4.duplicateSenseRows} | ${bookStats.cet6.duplicateSenseRows} |\n`
+  + `| 缺少中文释义数 | ${bookStats.postgraduate.missingChineseMeaning} | ${bookStats.cet4.missingChineseMeaning} | ${bookStats.cet6.missingChineseMeaning} |\n`
+  + `| 需要人工检查的义项数 | ${bookStats.postgraduate.manualReviewEntries} | ${bookStats.cet4.manualReviewEntries} | ${bookStats.cet6.manualReviewEntries} |\n`
+  + `| 逻辑编码大小（含跨库重复） | ${bookStats.postgraduate.logicalEncodedBytes} B | ${bookStats.cet4.logicalEncodedBytes} B | ${bookStats.cet6.logicalEncodedBytes} B |\n\n`
   + `- 三套词库合计：${words.length} 个不同义项，${report.totals.uniqueEnglishSpellings} 个不同英文拼写。\n`
   + `- 同时属于多个词库：${multiBookWords} 个义项。\n`
   + `- 生成文件：${dataBytes + metaBytes} bytes（${((dataBytes + metaBytes) / 1024 / 1024).toFixed(2)} MiB）。\n`

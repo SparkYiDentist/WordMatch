@@ -122,7 +122,7 @@ let pausedAt = 0
 let pausedDuration = 0
 let sessionSaved = false
 let pendingMatch: PendingMatch | null = null
-let activeBookId: BookId = 'high_school'
+let activeBookId: BookId = 'postgraduate'
 let endlessSeenIds = new Set<string>()
 let activePackId = ''
 let sheetTouchStartY = 0
@@ -148,7 +148,9 @@ const ambientCards = (selectedId: AmbientSoundId): AmbientSoundCard[] => (
 )
 
 const parseBookId = (value: string | undefined): BookId => (
-  value === 'cet4' || value === 'cet6' || value === 'medical' ? value : 'high_school'
+  value === 'cet4' || value === 'cet6' || value === 'medical' || value === 'postgraduate'
+    ? value
+    : 'postgraduate'
 )
 
 const activeWords = (left: CardSlot[]): Word[] => left

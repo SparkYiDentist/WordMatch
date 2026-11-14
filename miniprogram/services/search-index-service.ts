@@ -2,8 +2,8 @@ import { ALL_VOCABULARY_DATA } from '../data/vocabulary/all-vocabulary-data'
 import { BookId } from '../engine/types'
 import { DictionaryMatchKind, DictionarySearchHit } from './dictionary-types'
 
-const BOOK_IDS: BookId[] = ['high_school', 'cet4', 'cet6', 'medical']
-const BOOK_MASKS: Record<BookId, number> = { high_school: 1, cet4: 2, cet6: 4, medical: 8 }
+const BOOK_IDS: BookId[] = ['postgraduate', 'cet4', 'cet6', 'medical']
+const BOOK_MASKS: Record<BookId, number> = { postgraduate: 1, cet4: 2, cet6: 4, medical: 8 }
 
 interface SearchRecord {
   id: string

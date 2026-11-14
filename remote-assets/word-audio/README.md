@@ -3,8 +3,8 @@
 This directory is a generated deployment artifact. It is intentionally outside
 `miniprogram/`, so it is not included in the WeChat mini-program package.
 
-- Entries: 9384 / 9384
-- Audio bytes: 26903880
+- Entries: 9627 / 9627
+- Audio bytes: 27547344
 - Format: mp3, mono, 24 kbps
 - Engine: kokoro-onnx 0.6.0
 - Model: Kokoro-82M v1.0 fp16

@@ -7,7 +7,7 @@ git clone --depth 1 https://github.com/KyleBing/english-vocabulary.git <临时�
 npm run vocab:import -- --source <临时目录>
 ```
 
-脚本固定读取 `full_line_jsonl/sentence/正序/高中.jsonl`、`四级.jsonl`、`六级.jsonl`，清洗后生成：
+脚本固定读取 `full_line_jsonl/sentence/正序/考研.jsonl`、`四级.jsonl`、`六级.jsonl`，清洗后生成：
 
 - `miniprogram/data/vocabulary/generated-data.ts`
 - `miniprogram/data/vocabulary/generated-compressed-data.ts`

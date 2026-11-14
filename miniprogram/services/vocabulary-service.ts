@@ -4,8 +4,8 @@ import { EncodedWord } from '../data/vocabulary/vocabulary-data'
 import { BOOK_COUNTS } from '../data/vocabulary/generated-meta'
 import { BookId, Word } from '../engine/types'
 
-const BOOK_MASKS: Record<BookId, number> = { high_school: 1, cet4: 2, cet6: 4, medical: 8 }
-const BOOK_IDS: BookId[] = ['high_school', 'cet4', 'cet6', 'medical']
+const BOOK_MASKS: Record<BookId, number> = { postgraduate: 1, cet4: 2, cet6: 4, medical: 8 }
+const BOOK_IDS: BookId[] = ['postgraduate', 'cet4', 'cet6', 'medical']
 const tupleIndexesByBook: Partial<Record<BookId, number[]>> = {}
 let tupleById: Map<string, EncodedWord> | null = null
 let tuplesByEnglish: Map<string, EncodedWord[]> | null = null
