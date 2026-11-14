@@ -16,6 +16,7 @@ const searchHistory = require('../.test-build/services/search-history-service.js
 const dailyLearning = require('../.test-build/services/daily-learning.js')
 const practiceSettings = require('../.test-build/services/practice-settings.js')
 const quiz = require('../.test-build/engine/quiz.js')
+const splash = require('../.test-build/engine/splash.js')
 
 const makeWord = (id, english, matchMeaning) => ({
   id: String(id),
@@ -69,6 +70,40 @@ test('锁定或空槽时忽略点击', () => {
   const board = refill.createSlots([makeWord(1, 'one', '一')])
   assert.equal(matching.selectCard(matching.emptySelection(), 'english', 0, board.left, true).ignored, true)
   assert.equal(matching.selectCard(matching.emptySelection(), 'english', 4, board.left, false).ignored, true)
+})
+
+test('开屏仅响应从屏幕下半部开始的明确上滑', () => {
+  const options = { viewportHeight: 800 }
+  assert.equal(splash.isUpwardRevealGesture({ x: 180, y: 650 }, { x: 190, y: 570 }, options), true)
+  assert.equal(splash.isUpwardRevealGesture({ x: 180, y: 650 }, { x: 182, y: 620 }, options), false)
+  assert.equal(splash.isUpwardRevealGesture({ x: 180, y: 300 }, { x: 182, y: 200 }, options), false)
+})
+
+test('开屏横滑、重复展开和 PLAY 连点由状态门控', () => {
+  assert.equal(splash.isUpwardRevealGesture(
+    { x: 40, y: 680 },
+    { x: 260, y: 610 },
+    { viewportHeight: 800 },
+  ), false)
+  assert.equal(splash.canRevealMeadow('intro'), true)
+  assert.equal(splash.canRevealMeadow('logoFormed'), true)
+  assert.equal(splash.canRevealMeadow('meadowRevealing'), false)
+  assert.equal(splash.canRevealMeadow('ready'), false)
+  assert.equal(splash.canEnterWordMatch('ready'), true)
+  assert.equal(splash.canEnterWordMatch('entering'), false)
+})
+
+test('开屏 WM 仅在上滑触发展开后开始描绘', () => {
+  assert.equal(splash.splashLogoProgress(5000, null, 220, 1550), 0)
+  assert.equal(splash.splashLogoProgress(1000, 1000, 220, 1550), 0)
+  assert.ok(splash.splashLogoProgress(2000, 1000, 220, 1550) > 0)
+  assert.equal(splash.splashLogoProgress(3000, 1000, 220, 1550), 1)
+})
+
+test('开屏 PLAY 点击热区仅在 ready 状态启用', () => {
+  assert.match(splash.splashPlayStyle('intro'), /pointer-events:none/)
+  assert.match(splash.splashPlayStyle('ready'), /pointer-events:auto/)
+  assert.match(splash.splashPlayStyle('entering'), /pointer-events:none/)
 })
 
 test('第一组等待批量消除时保持朦胧锁定状态', () => {

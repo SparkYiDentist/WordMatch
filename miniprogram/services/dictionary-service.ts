@@ -37,7 +37,7 @@ export const getDictionaryEntry = (wordId: string): DictionaryEntry | null => {
     fullMeaning: fullMeaning || undefined,
     bookIds: BOOK_IDS.filter(bookId => (mask & BOOK_MASKS[bookId]) !== 0),
     source: (anchor[6] & BOOK_MASKS.medical) !== 0
-      ? `${MEDICAL_VOCABULARY_SOURCE}（${MEDICAL_VOCABULARY_LICENSE}，开放演示词库，译法待复核）`
+      ? `${MEDICAL_VOCABULARY_SOURCE}（${MEDICAL_VOCABULARY_LICENSE}，译法待复核）`
       : 'KyleBing/english-vocabulary（本地已导入词库）',
     version: (anchor[6] & BOOK_MASKS.medical) !== 0 ? 'open-demo-v1' : VOCABULARY_SOURCE_COMMIT,
   }

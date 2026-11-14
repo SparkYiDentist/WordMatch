@@ -158,7 +158,7 @@ Page({
       : bookId === 'cet6'
         ? '大学英语六级'
         : bookId === 'medical'
-          ? '医护英语 · 开放演示'
+          ? '医护英语'
           : '高中英语'
     const completionEvent = consumeLevelCompletionEvent(this.data.playType)
     this.setData({

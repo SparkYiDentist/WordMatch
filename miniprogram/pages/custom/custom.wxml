@@ -54,7 +54,7 @@
           <view class="option option--book {{bookId === 'high_school' ? 'option--active' : ''}}" hover-class="option--pressed" data-value="high_school" bindtap="selectBook"><text class="option__label">高中英语</text><text class="option__meta">正式词库</text></view>
           <view class="option option--book {{bookId === 'cet4' ? 'option--active' : ''}}" hover-class="option--pressed" data-value="cet4" bindtap="selectBook"><text class="option__label">大学四级</text><text class="option__meta">正式词库</text></view>
           <view class="option option--book {{bookId === 'cet6' ? 'option--active' : ''}}" hover-class="option--pressed" data-value="cet6" bindtap="selectBook"><text class="option__label">大学六级</text><text class="option__meta">正式词库</text></view>
-          <view class="option option--book {{bookId === 'medical' ? 'option--active' : ''}}" hover-class="option--pressed" data-value="medical" bindtap="selectBook"><text class="option__label">医护英语</text><text class="option__meta">开放演示 · 非官方METS</text></view>
+          <view class="option option--book {{bookId === 'medical' ? 'option--active' : ''}}" hover-class="option--pressed" data-value="medical" bindtap="selectBook"><text class="option__label">医护英语</text><text class="option__meta">非官方 METS</text></view>
         </view>
       </view>
 
