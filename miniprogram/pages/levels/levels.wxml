@@ -1,27 +1,77 @@
 <view class="levels-page">
-  <view class="page-shell safe-bottom">
-    <view class="page-intro">
-      <text class="page-intro__kicker type-eyebrow">10 STAGES</text>
-      <text class="page-intro__title type-page-title">{{playType === 'quiz' ? '一关一关，把生词选准' : '一关一关，把生词碰熟'}}</text>
-      <text class="page-intro__desc type-body">当前词库：{{bookLabel}}。每关 20 个不同单词，首次答对率越高，星级越高。</text>
-    </view>
-    <view class="level-grid">
-      <button
-        wx:for="{{levels}}"
-        wx:key="level"
-        class="level-card {{item.unlocked ? '' : 'level-card--locked'}}"
-        data-level="{{item.level}}"
-        bindtap="selectLevel"
-      >
-        <view class="level-card__number type-stat">{{item.unlocked ? item.level : '·'}}</view>
-        <view class="level-card__label type-card-title">第 {{item.level}} 关</view>
-        <view wx:if="{{item.unlocked}}" class="level-card__stars">
-          <text class="{{item.stars >= 1 ? 'star--on' : ''}}">★</text>
-          <text class="{{item.stars >= 2 ? 'star--on' : ''}}">★</text>
-          <text class="{{item.stars >= 3 ? 'star--on' : ''}}">★</text>
+  <view class="page-shell safe-bottom map-shell">
+    <view
+      wx:for="{{chapters}}"
+      wx:for-item="chapter"
+      wx:key="number"
+      id="chapter-{{chapter.number}}"
+      class="chapter {{chapter.unlocked ? '' : 'chapter--locked'}}"
+    >
+      <view wx:if="{{chapter.number === currentChapterNumber}}" class="chapter-navigator">
+        <view class="chapter-navigator__topline">
+          <text class="chapter-navigator__eyebrow type-eyebrow">WORDMATCH JOURNEY</text>
+          <text class="chapter-navigator__book type-assistive">{{bookLabel}}</text>
         </view>
-        <view wx:else class="level-card__locked-text type-assistive">未解锁</view>
-      </button>
+        <view class="chapter-navigator__main">
+          <view class="chapter-navigator__copy">
+            <text class="chapter-navigator__title type-page-title">单词冒险之旅</text>
+            <text class="chapter-navigator__chapter type-body">第{{chapter.number}}章 · {{chapter.name}}</text>
+          </view>
+          <text class="chapter-navigator__icon" aria-hidden="true">{{chapter.icon}}</text>
+        </view>
+        <view class="chapter-navigator__metrics">
+          <text>本章进度 {{chapter.completedCount}}/10</text>
+          <text><text class="chapter-navigator__star">★</text> 星星 {{chapter.stars}}/30</text>
+        </view>
+        <view class="chapter-navigator__track">
+          <view class="chapter-navigator__fill" style="width: {{chapter.progressPercent}}%;"></view>
+        </view>
+      </view>
+
+      <view class="chapter-route" style="height: {{chapter.routeHeight}}rpx;">
+        <canvas type="2d" class="route-canvas" style="height: {{chapter.routeHeight}}rpx;"></canvas>
+        <view
+          wx:for="{{chapter.nodes}}"
+          wx:for-item="node"
+          wx:key="level"
+          class="level-node level-node--{{node.state}} {{node.isPromotion ? 'level-node--promotion' : ''}} {{pressedLevel === node.level ? 'level-node--pressed' : ''}} {{celebratingLevel === node.level ? 'level-node--celebrating' : ''}} {{celebratingLevel === node.level && node.isPromotion ? 'level-node--promoting' : ''}}"
+          style="left: {{node.xPercent}}%; top: {{node.topRpx}}rpx;"
+          data-level="{{node.level}}"
+          bindtouchstart="pressNode"
+          bindtouchend="releaseNode"
+          bindtouchcancel="releaseNode"
+          bindtap="selectLevel"
+          hover-class="none"
+          role="button"
+          aria-label="第 {{node.label}} 关，{{node.actionText}}"
+        >
+          <view class="level-node__core">
+            <view class="level-node__shadow"></view>
+            <view class="level-node__depth"></view>
+            <view class="level-node__face">
+              <text class="level-node__number font-number">{{node.label}}</text>
+            </view>
+            <view wx:if="{{node.isPromotion}}" class="level-node__promotion-mark">晋级</view>
+          </view>
+          <view class="level-node__stars" aria-label="{{node.stars}} 星">
+            <text class="node-star {{(celebratingLevel === node.level ? starRevealCount >= 1 : node.stars >= 1) ? 'node-star--on' : ''}}">★</text>
+            <text class="node-star {{(celebratingLevel === node.level ? starRevealCount >= 2 : node.stars >= 2) ? 'node-star--on' : ''}}">★</text>
+            <text class="node-star {{(celebratingLevel === node.level ? starRevealCount >= 3 : node.stars >= 3) ? 'node-star--on' : ''}}">★</text>
+          </view>
+          <view class="level-node__action type-meta">{{node.isPromotion ? '晋级挑战' : node.actionText}}</view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{promotionVisible}}" class="promotion-modal" catchtouchmove="preventModalClose">
+    <view class="promotion-modal__card" catchtap="preventModalClose">
+      <view class="promotion-modal__glow"></view>
+      <view class="promotion-modal__badge">★</view>
+      <text class="promotion-modal__eyebrow type-eyebrow">CHAPTER COMPLETE</text>
+      <text class="promotion-modal__title type-page-title">恭喜晋级！</text>
+      <text class="promotion-modal__desc type-body">新的词汇旅程正在开启</text>
+      <button class="promotion-modal__button button-base type-button" bindtap="continuePromotion">继续冒险</button>
     </view>
   </view>
 </view>

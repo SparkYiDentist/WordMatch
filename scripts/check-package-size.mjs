@@ -6,7 +6,9 @@ const projectRoot = process.cwd()
 const projectConfigPath = path.join(projectRoot, 'project.config.json')
 const projectConfig = JSON.parse(await readFile(projectConfigPath, 'utf8'))
 const miniprogramRoot = path.resolve(projectRoot, projectConfig.miniprogramRoot || 'miniprogram')
-const maxMainPackageBytes = 2 * 1024 * 1024
+const appConfig = JSON.parse(await readFile(path.join(miniprogramRoot, 'app.json'), 'utf8'))
+// Keep a 200 KB safety margin below the platform's 2 MB single-package limit.
+const maxMainPackageBytes = 1_800_000
 
 const normalize = value => value.replaceAll('\\', '/').replace(/^\.\//, '').replace(/\/$/, '')
 const ignoredFiles = new Set()
@@ -25,6 +27,15 @@ const isIgnored = relativePath => {
   return ignoredFolders.some(folder => normalized === folder || normalized.startsWith(`${folder}/`))
 }
 
+const subPackageRoots = (appConfig.subPackages || appConfig.subpackages || [])
+  .map(item => normalize(String(item.root || '')))
+  .filter(Boolean)
+
+const isInSubPackage = relativePath => {
+  const normalized = normalize(relativePath)
+  return subPackageRoots.some(root => normalized === root || normalized.startsWith(`${root}/`))
+}
+
 const files = []
 const visit = async directory => {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
@@ -38,17 +49,19 @@ const visit = async directory => {
 
 await visit(miniprogramRoot)
 
-const totalBytes = files.reduce((sum, file) => sum + file.bytes, 0)
+const mainPackageFiles = files.filter(file => !isInSubPackage(file.relativePath))
+const totalBytes = mainPackageFiles.reduce((sum, file) => sum + file.bytes, 0)
 const formatMiB = bytes => `${(bytes / 1024 / 1024).toFixed(3)} MiB`
-const largest = [...files].sort((left, right) => right.bytes - left.bytes).slice(0, 8)
+const largest = [...mainPackageFiles].sort((left, right) => right.bytes - left.bytes).slice(0, 8)
 
-console.log(`Package source size: ${totalBytes.toLocaleString('en-US')} bytes (${formatMiB(totalBytes)})`)
-console.log(`Configured upload limit: ${maxMainPackageBytes.toLocaleString('en-US')} bytes (2.000 MiB)`)
+console.log(`Main-package source size: ${totalBytes.toLocaleString('en-US')} bytes (${formatMiB(totalBytes)})`)
+console.log(`Configured quality target: ${maxMainPackageBytes.toLocaleString('en-US')} bytes (1.800 MB)`)
+console.log(`Configured subpackages: ${subPackageRoots.length}`)
 console.log(`Remaining source budget: ${formatMiB(maxMainPackageBytes - totalBytes)}`)
 console.log('Largest included files:')
 for (const file of largest) console.log(`  ${formatMiB(file.bytes).padStart(10)}  ${file.relativePath}`)
 
 if (totalBytes > maxMainPackageBytes) {
-  console.error('Package source size exceeds the 2 MiB main-package limit.')
+  console.error('Package source size exceeds the 1.8 MB main-package quality target.')
   process.exitCode = 1
 }

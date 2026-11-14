@@ -5,9 +5,10 @@
 .quiz-top__center { min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none; }
 .quiz-top__mode { width: 100%; overflow: hidden; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
 .quiz-top__mode-sub { margin-top: 4rpx; color: #759087; font-family: "Helvetica Neue", Arial, sans-serif; font-size: 18rpx; font-weight: 700; letter-spacing: 3rpx; white-space: nowrap; }
-.back-button, .pause-button { min-height: 72rpx; margin: 0; padding: 8rpx; border-radius: 20rpx; display: flex; align-items: center; justify-content: center; background: transparent; color: #193f36; line-height: 1.2; }
+.back-button, .pause-button, .practice-menu-button { min-height: 72rpx; margin: 0; padding: 8rpx; border-radius: 20rpx; display: flex; align-items: center; justify-content: center; background: transparent; color: #193f36; line-height: 1.2; }
 .back-button { width: 72rpx; font-family: "Helvetica Neue", Arial, sans-serif; font-size: 56rpx; font-weight: 300; }
 .pause-button { width: 88rpx; font-size: 24rpx; font-weight: 600; }
+.practice-menu-button { width: 54rpx; min-width: 54rpx; font-family: "Helvetica Neue", Arial, sans-serif; font-size: 44rpx; font-weight: 700; }
 .quiz-status { height: 58rpx; padding: 0 32rpx; border-top: 2rpx solid #e7efec; border-bottom: 2rpx solid #e7efec; display: flex; align-items: center; color: #66837b; font-size: 22rpx; }
 .status-dot { width: 5rpx; height: 5rpx; margin: 0 14rpx; border-radius: 50%; background: #91aaa3; }.status-spacer { flex: 1; }
 .quiz-scroll { width: 100%; min-height: calc(100vh - 240rpx); box-sizing: border-box; }
@@ -15,9 +16,8 @@
 .word-card { min-height: 236rpx; padding: 38rpx 28rpx; border: 2rpx solid #e4eee9; border-radius: 32rpx; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 12rpx 34rpx rgba(31,91,76,.07); transition: border-color 180ms ease, transform 180ms ease; }
 .word-card--success { border-color: #9ed8c6; transform: translateY(-2rpx); }
 .word-card__eyebrow { color: #80a198; font-size: 18rpx; font-weight: 700; letter-spacing: 3rpx; }
-.word-card__headword-row { max-width: 100%; margin-top: 18rpx; display: flex; align-items: center; justify-content: center; gap: 14rpx; }
+.word-card__headword-row { max-width: 100%; margin-top: 18rpx; display: flex; align-items: center; justify-content: center; }
 .word-card__word { min-width: 0; color: #173f36; font-family: "Helvetica Neue", Arial, sans-serif; font-size: 52rpx; font-weight: 600; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
-.pronunciation-button { flex: 0 0 auto; min-width: 92rpx; min-height: 58rpx; margin: 0; padding: 8rpx 16rpx; border-radius: 999rpx; background: #e3f0eb; color: #2c6c5d; font-size: 22rpx; font-weight: 600; line-height: 1.4; }
 .word-card__meta { margin-top: 14rpx; display: flex; align-items: center; gap: 14rpx; color: #718d85; font-size: 24rpx; }.pos-pill { padding: 3rpx 12rpx; border-radius: 999rpx; background: #eaf5f0; color: #367b69; font-size: 20rpx; }
 .question-hint { display: block; margin: 30rpx 4rpx 16rpx; color: #496d63; font-size: 26rpx; }
 .option-list { width: 100%; max-width: none; align-self: stretch; display: flex; flex-direction: column; gap: 16rpx; }

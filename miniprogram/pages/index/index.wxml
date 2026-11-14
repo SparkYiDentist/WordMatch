@@ -1,13 +1,37 @@
-<view class="home">
+<view class="home theme--{{selectedTheme}}">
   <view class="page-shell home-shell safe-bottom">
     <view class="hero">
-      <view class="hero__eyebrow type-eyebrow">DAILY WORD TRAINING</view>
-      <view class="hero__title-row">
-        <view>
-          <view class="hero__title type-brand">WordMatch</view>
+      <view
+        wx:if="{{mascotBubbleVisible}}"
+        class="mascot-bubble mascot-bubble--cycle-{{mascotBubbleCycle}}"
+        aria-live="polite"
+      >
+        <text class="mascot-bubble__title">{{mascotMessageTitle}}</text>
+        <text class="mascot-bubble__content">{{mascotMessageContent}}</text>
+      </view>
+      <view class="hero__main">
+        <view class="hero__character-stage">
+          <image
+            class="hero__character mascot-idle {{mascotInteracting ? 'mascot-idle--reacting' : ''}}"
+            src="{{selectedCharacter.image}}"
+            mode="aspectFit"
+            bindtap="handleMascotTap"
+            role="button"
+            aria-label="点击{{selectedCharacter.label}}查看学习提示"
+          />
+        </view>
+        <view class="hero__copy">
+          <view class="hero__eyebrow type-eyebrow">DAILY WORD TRAINING</view>
+          <image
+            class="hero__title"
+            src="/assets/brand-wordmatch.png"
+            mode="widthFix"
+            aria-label="WordMatch"
+          />
           <view class="hero__subtitle type-body">词碰词 · 看见就会，碰见就记住</view>
         </view>
       </view>
+
     </view>
 
     <view class="daily-bar">
@@ -22,7 +46,6 @@
     </view>
 
     <view class="mode-section">
-      <view class="section-title type-section-title">开始学习</view>
       <view class="play-switch" role="radiogroup" aria-label="选择玩法">
         <view class="play-switch__item {{playType === 'matching' ? 'play-switch__item--active' : ''}}" data-value="matching" bindtap="selectPlayType">
           <text class="play-switch__name">配对消除</text><text class="play-switch__en">MATCHING</text>
@@ -67,9 +90,9 @@
           <text class="stat-item__label type-assistive">今日完成 ›</text>
         </view>
         <view class="stat-divider"></view>
-        <view class="stat-item" hover-class="stat-item--pressed" bindtap="openLearnedWords">
-          <text class="stat-item__number type-stat">{{learnedCount}}</text>
-          <text class="stat-item__label type-assistive">累计单词 ›</text>
+        <view class="stat-item" hover-class="stat-item--pressed" bindtap="openPersonalPacks">
+          <text class="stat-item__number type-stat">{{personalPackCount}}</text>
+          <text class="stat-item__label type-assistive">我的词包 ›</text>
         </view>
         <view class="stat-divider"></view>
         <view class="stat-item" hover-class="stat-item--pressed" bindtap="openVocabulary">
@@ -77,20 +100,17 @@
           <text class="stat-item__label type-assistive">错词本 ›</text>
         </view>
       </view>
-      <view class="learning-stats-entry" hover-class="learning-stats-entry--pressed" bindtap="openLearningStats">
-        <view class="learning-stats-entry__icon">▦</view>
-        <view class="learning-stats-entry__copy">
-          <text class="type-card-title">查看学习统计</text>
-          <text class="type-assistive">日历、趋势与学习构成</text>
-        </view>
-        <text class="learning-stats-entry__arrow">›</text>
-      </view>
     </view>
 
-    <view class="settings-entry" hover-class="settings-entry--pressed" bindtap="openSettings">
-      <text class="settings-entry__icon">⌁</text>
-      <text class="type-body">设置</text>
-      <text class="settings-entry__arrow">›</text>
+    <view class="bottom-menu" aria-label="更多功能">
+      <view class="bottom-menu__item" hover-class="bottom-menu__item--pressed" bindtap="openLearningStats">
+        <view class="bottom-menu__icon">▦</view>
+        <text class="bottom-menu__label">学习统计</text>
+      </view>
+      <view class="bottom-menu__item" hover-class="bottom-menu__item--pressed" bindtap="openSettings">
+        <view class="bottom-menu__icon">⌁</view>
+        <text class="bottom-menu__label">设置</text>
+      </view>
     </view>
   </view>
 </view>

@@ -1,6 +1,6 @@
 export type GameMode = 'endless' | 'level' | 'custom'
 export type PlayType = 'matching' | 'quiz'
-export type BookId = 'high_school' | 'cet4' | 'cet6'
+export type BookId = 'high_school' | 'cet4' | 'cet6' | 'medical'
 export type CardSide = 'english' | 'chinese'
 export type CardVisualState = 'idle' | 'selected' | 'correct' | 'wrong' | 'waiting' | 'removing' | 'entering'
 
@@ -53,6 +53,7 @@ export interface SessionStats {
   currentStreak: number
   bestStreak: number
   uniqueCompletedIds: Record<string, true>
+  targetWordIds?: string[]
   firstAttemptByWord: Record<string, boolean>
   level?: number
   source?: 'system' | 'personal_pack'
@@ -87,6 +88,7 @@ export interface SessionRecord {
   durationSeconds: number
   bestStreak: number
   stars: number
+  levelCompleted?: boolean
   level?: number
   source?: 'system' | 'personal_pack'
   packId?: string
@@ -102,6 +104,19 @@ export interface UserProfile {
   dailyWrongWordIds?: Record<string, string[]>
   levelProgress: Record<string, number>
   quizLevelProgress?: Record<string, number>
+  completedLevels?: number[]
+  quizCompletedLevels?: number[]
   sessionHistory: SessionRecord[]
   legacyUnmappedProgress?: Record<string, WordProgress>
+}
+
+export interface LevelCompletionEvent {
+  sessionId: string
+  playType: PlayType
+  level: number
+  previousStars: number
+  stars: number
+  firstCompletion: boolean
+  unlockedNext: boolean
+  promotion: boolean
 }

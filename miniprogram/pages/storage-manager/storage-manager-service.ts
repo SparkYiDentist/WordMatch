@@ -74,6 +74,7 @@ const LEARNING_KEYS = new Set([
 const SETTINGS_KEYS = new Set([
   'wordmatch:v2:settings',
   'wordmatch:v2:ambientSettings',
+  'wordmatch:v2:practiceSettings',
   'logs',
 ])
 

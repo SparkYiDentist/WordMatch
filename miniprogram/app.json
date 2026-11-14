@@ -2,18 +2,41 @@
   "pages": [
     "pages/splash/splash",
     "pages/index/index",
-    "pages/learning-stats/learning-stats",
     "pages/game/game",
     "pages/word-quiz/word-quiz",
     "pages/levels/levels",
     "pages/custom/custom",
-    "pages/personal-packs/personal-packs",
-    "pages/personal-pack-detail/personal-pack-detail",
-    "pages/personal-pack-edit/personal-pack-edit",
-    "pages/result/result",
-    "pages/vocabulary/vocabulary",
-    "pages/settings/settings",
-    "pages/storage-manager/storage-manager"
+    "pages/result/result"
+  ],
+  "subPackages": [
+    {
+      "root": "pages/learning-stats",
+      "pages": ["learning-stats"]
+    },
+    {
+      "root": "pages/settings",
+      "pages": ["settings"]
+    },
+    {
+      "root": "pages/storage-manager",
+      "pages": ["storage-manager"]
+    },
+    {
+      "root": "pages/vocabulary",
+      "pages": ["vocabulary"]
+    },
+    {
+      "root": "pages/personal-packs",
+      "pages": ["personal-packs"]
+    },
+    {
+      "root": "pages/personal-pack-detail",
+      "pages": ["personal-pack-detail"]
+    },
+    {
+      "root": "pages/personal-pack-edit",
+      "pages": ["personal-pack-edit"]
+    }
   ],
   "window": {
     "navigationBarTextStyle": "black",

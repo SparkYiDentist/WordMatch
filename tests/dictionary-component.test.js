@@ -48,6 +48,7 @@ test('词典使用从右侧进入的原生全屏容器，侧滑返回不会穿�
     'utf8',
   )
   assert.match(wxml, /<page-container/)
+  assert.match(wxml, /wx:if="\{\{visible\}\}"/)
   assert.match(wxml, /show="\{\{visible\}\}"/)
   assert.match(wxml, /position="right"/)
   assert.match(wxml, /custom-style="[^"]*width: 100vw;[^"]*height: 100vh;/)

@@ -4,7 +4,7 @@ import {
   formatBytes,
   getStorageOverview,
   StorageOverview,
-} from '../../services/storage-manager'
+} from './storage-manager-service'
 import { openDictionaryOverlay } from '../../utils/dictionary-overlay'
 
 const formatTime = (timestamp: number): string => {

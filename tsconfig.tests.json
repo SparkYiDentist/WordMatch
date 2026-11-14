@@ -10,16 +10,17 @@
     "miniprogram/data/**/*.ts",
     "miniprogram/services/vocabulary-service.ts",
     "miniprogram/services/word-import.ts",
-    "miniprogram/services/pdf-import.ts",
+    "miniprogram/pages/personal-pack-edit/pdf-import.ts",
     "miniprogram/services/personal-word-pack.ts",
     "miniprogram/services/storage.ts",
     "miniprogram/services/daily-learning.ts",
-    "miniprogram/services/storage-manager.ts",
+    "miniprogram/pages/storage-manager/storage-manager-service.ts",
     "miniprogram/services/search-index-service.ts",
     "miniprogram/services/search-history-service.ts",
     "miniprogram/services/dictionary-service.ts",
     "miniprogram/services/dictionary-types.ts",
     "miniprogram/services/word-audio-service.ts",
+    "miniprogram/services/practice-settings.ts",
     "miniprogram/components/global-dictionary/global-dictionary.ts"
   ]
 }

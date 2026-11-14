@@ -11,7 +11,25 @@
 .settings-item--pressed { opacity: .82; transform: scale(.985); }
 .settings-item__icon { width: 72rpx; height: 72rpx; flex-shrink: 0; border-radius: 22rpx 10rpx 22rpx 10rpx; background: #dff3eb; color: #21725e; display: flex; align-items: center; justify-content: center; font-size: 42rpx; font-weight: 700; }
 .settings-item__icon--wrong { background: #ffe8e3; color: #bd594f; font-family: Georgia, serif; }
+.settings-item__character { position: relative; overflow: hidden; width: 72rpx; height: 72rpx; flex-shrink: 0; border-radius: 22rpx; background: #f2f7f5; box-shadow: inset 0 0 0 2rpx var(--theme-color); }
+.settings-item__character image { width: 100%; height: 100%; }
 .settings-item__copy { flex: 1; min-width: 0; margin-left: 22rpx; }
 .settings-item__copy text { display: block; }
 .settings-item__copy .type-assistive { margin-top: 6rpx; }
 .settings-item__arrow { color: #91aaa3; font-size: 40rpx; font-weight: 300; }
+.settings-item__arrow--toggle { transform: rotate(0); transition: transform 180ms ease; }
+.settings-item__arrow--open { transform: rotate(180deg); }
+.theme-panel { margin-top: 12rpx; padding: 18rpx; border: 2rpx solid #e5efeb; border-radius: 26rpx; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14rpx; background: #fff; box-shadow: 0 8rpx 28rpx rgba(31,91,76,.05); }
+.theme-option { position: relative; min-width: 0; min-height: 164rpx; padding: 10rpx 8rpx 12rpx; box-sizing: border-box; border: 3rpx solid transparent; border-radius: 22rpx; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #f5faf8; transition: transform 120ms ease, border-color 160ms ease, background-color 160ms ease; }
+.theme-option--active { border-color: var(--theme-color); background: #edf6f2; }
+.theme-option--pressed { transform: scale(.96); }
+.theme-option__image { width: 88rpx; height: 104rpx; }
+.theme-option__name { margin-top: 4rpx; color: #365f55; font-size: 22rpx; font-weight: 600; line-height: 1.3; text-align: center; }
+.theme-option__check { position: absolute; top: 8rpx; right: 8rpx; width: 30rpx; height: 30rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--theme-color); color: #fff; font-size: 18rpx; font-weight: 700; }
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-item__arrow--toggle,
+  .theme-option {
+    transition: none;
+  }
+}

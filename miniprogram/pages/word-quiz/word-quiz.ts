@@ -1,8 +1,16 @@
 import { createBalancedAnswerOrder, firstTryAccuracy, generateQuizQuestion, QuizOption, QuizPhase, QuizQuestion } from '../../engine/quiz'
-import { LEVEL_WORD_COUNT } from '../../engine/modes'
+import { LEVEL_COUNT, LEVEL_WORD_COUNT } from '../../engine/modes'
 import { BookId, GameMode, SessionStats, Word } from '../../engine/types'
 import { ambientAudioService } from '../../services/ambient-audio-service'
 import { wordAudioService } from '../../services/word-audio-service'
+import {
+  ENDLESS_REMINDER_OPTIONS,
+  PracticeSettings,
+  formatReminderCount,
+  loadPracticeSettings,
+  savePracticeSettings,
+  shouldShowEndlessReminder,
+} from '../../services/practice-settings'
 import { DictionaryEntry, DictionaryWordForms } from '../../services/dictionary-types'
 import { getDictionaryEntry } from '../../services/dictionary-service'
 import {
@@ -75,9 +83,11 @@ let sessionId = ''
 let timerId: number | null = null
 let signature = ''
 let queueNeedsSnapshot = false
+let practiceSettings: PracticeSettings
+let lastEndlessReminderAt = 0
 
 const parseBookId = (value: string | undefined): BookId => (
-  value === 'cet4' || value === 'cet6' ? value : 'high_school'
+  value === 'cet4' || value === 'cet6' || value === 'medical' ? value : 'high_school'
 )
 
 const formatDuration = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
@@ -144,6 +154,8 @@ Page({
     wrongCount: 0,
     resultWrongCount: 0,
     resultFirstCorrect: 0,
+    levelResult: false,
+    resultTitle: '闯关成功！',
     savedToPack: false,
     dictionaryRefreshing: false,
     pronunciationLoading: false,
@@ -166,6 +178,7 @@ Page({
   },
 
   onShow() {
+    practiceSettings = loadPracticeSettings()
     if (this.data.pauseVisible || this.data.phase === 'completed') return
     activeStartedAt = Date.now()
     if (mode === 'endless') {
@@ -195,9 +208,13 @@ Page({
     scope = queryParams.scope === 'unlearned' || queryParams.scope === 'wrong' ? queryParams.scope : 'all'
     source = queryParams.source === 'personal_pack' ? 'personal_pack' : 'system'
     packId = queryParams.packId || ''
-    currentLevel = mode === 'level' ? Math.max(1, Number(queryParams.level) || 1) : null
+    currentLevel = mode === 'level'
+      ? Math.max(1, Math.min(LEVEL_COUNT, Number(queryParams.level) || 1))
+      : null
     const requested = Math.max(1, Number(queryParams.count) || 20)
     targetCount = mode === 'custom' ? requested : mode === 'level' ? LEVEL_WORD_COUNT : null
+    practiceSettings = loadPracticeSettings()
+    lastEndlessReminderAt = 0
     signature = [mode, bookId, scope, source, packId, currentLevel || '', queryParams.wrongDate || '', queryParams.reviewSession || '', targetCount || 'all'].join('|')
     queueNeedsSnapshot = source === 'personal_pack' || queryParams.reviewSession === '1' || mode === 'level'
 
@@ -228,6 +245,10 @@ Page({
       values.findIndex(candidate => candidate.id === word.id) === index
     ))
     if (!this.restoreDraft()) this.startFreshSession()
+    if (practiceSettings.pronunciationEnabled && question) {
+      const upcoming = queue.slice(cursor, cursor + 7)
+      void wordAudioService.preload([question.word, ...upcoming].map(word => word.english))
+    }
     this.startTimer()
   },
 
@@ -339,7 +360,7 @@ Page({
       accuracy: firstTryAccuracy(firstResults),
       entry,
       forms: formsForEntry(entry?.wordForms),
-      bookLabels: (entry?.bookIds || question.word.bookIds).map(id => id === 'high_school' ? '高中' : id === 'cet4' ? 'CET-4' : 'CET-6'),
+      bookLabels: (entry?.bookIds || question.word.bookIds).map(id => id === 'high_school' ? '高中' : id === 'cet4' ? 'CET-4' : id === 'cet6' ? 'CET-6' : '医护英语'),
       synonymsText: (entry?.synonyms || []).join(' · '),
       antonymsText: (entry?.antonyms || []).join(' · '),
     }, () => {
@@ -353,12 +374,13 @@ Page({
       this.completeSession()
       return
     }
+    if (this.maybeShowEndlessReminder()) return
     this.loadNextQuestion()
   },
 
   playCurrentWord() {
     const currentWord = this.data.word as Word | null
-    if (!currentWord || this.data.pronunciationLoading) return
+    if (!currentWord || !practiceSettings.pronunciationEnabled || this.data.pronunciationLoading) return
     this.setData({ pronunciationLoading: true })
     wordAudioService.play(currentWord.english).then(started => {
       this.setData({ pronunciationLoading: false })
@@ -386,17 +408,20 @@ Page({
       currentStreak: 0,
       bestStreak: 0,
       uniqueCompletedIds: Object.fromEntries([...completedWordIds].map(id => [id, true])) as Record<string, true>,
+      targetWordIds: mode === 'level' ? queue.slice(0, targetCount || 0).map(word => word.id) : undefined,
       firstAttemptByWord: { ...firstAttemptByWord },
       level: currentLevel || undefined,
       source,
       packId: packId || undefined,
       playType: 'quiz',
     }
-    saveSessionOnce(stats)
+    const record = saveSessionOnce(stats)
     this.setData({
       phase: 'completed',
       resultWrongCount: wrongWordIds.size,
       resultFirstCorrect: firstResults.filter(Boolean).length,
+      levelResult: mode === 'level',
+      resultTitle: record.stars === 3 ? '完美通关！' : '闯关成功！',
       durationText: formatDuration(activeSeconds),
     })
   },
@@ -420,6 +445,76 @@ Page({
     this.saveDraft()
   },
 
+  openPracticeMenu() {
+    if (this.data.pauseVisible || this.data.phase === 'completed') return
+    practiceSettings = loadPracticeSettings()
+    const itemList = [
+      `单词发音：${practiceSettings.pronunciationEnabled ? '已开启' : '已关闭'}`,
+    ]
+    if (mode === 'endless') {
+      itemList.push(`学习提醒：${formatReminderCount(practiceSettings.endlessReminderCount)}`)
+    }
+    wx.showActionSheet({
+      itemList,
+      success: result => {
+        if (result.tapIndex === 0) {
+          const enabled = !practiceSettings.pronunciationEnabled
+          this.persistPracticeSettings({ pronunciationEnabled: enabled })
+          if (!enabled) wordAudioService.stop()
+          wx.showToast({ title: enabled ? '单词发音已开启' : '单词发音已关闭', icon: 'none' })
+        } else if (result.tapIndex === 1 && mode === 'endless') {
+          this.openEndlessReminderOptions()
+        }
+      },
+    })
+  },
+
+  openEndlessReminderOptions() {
+    const itemList = ENDLESS_REMINDER_OPTIONS.map(count => (
+      `${count === practiceSettings.endlessReminderCount ? '✓ ' : ''}${formatReminderCount(count)}`
+    ))
+    wx.showActionSheet({
+      itemList: [...itemList],
+      success: result => {
+        const count = ENDLESS_REMINDER_OPTIONS[result.tapIndex]
+        if (count === undefined) return
+        lastEndlessReminderAt = this.data.completedWords
+        this.persistPracticeSettings({ endlessReminderCount: count })
+        wx.showToast({ title: `学习提醒：${formatReminderCount(count)}`, icon: 'none' })
+      },
+    })
+  },
+
+  persistPracticeSettings(patch: Partial<PracticeSettings>) {
+    practiceSettings = savePracticeSettings({ ...practiceSettings, ...patch })
+  },
+
+  maybeShowEndlessReminder(): boolean {
+    if (mode !== 'endless' || !shouldShowEndlessReminder(
+      this.data.completedWords,
+      practiceSettings.endlessReminderCount,
+      lastEndlessReminderAt,
+    )) return false
+    lastEndlessReminderAt = this.data.completedWords
+    this.commitActiveTime()
+    const continueLearning = () => {
+      activeStartedAt = Date.now()
+      this.loadNextQuestion()
+    }
+    wx.showModal({
+      title: `已学习 ${this.data.completedWords} 个单词`,
+      content: '这一阶段完成了。要继续学习，还是保存本次进度并结束？',
+      cancelText: '结束学习',
+      confirmText: '继续学习',
+      success: result => {
+        if (result.confirm) continueLearning()
+        else this.completeSession()
+      },
+      fail: continueLearning,
+    })
+    return true
+  },
+
   resumeQuiz() {
     activeStartedAt = Date.now()
     this.setData({ pauseVisible: false })
@@ -435,6 +530,17 @@ Page({
   },
 
   goHome() { wx.reLaunch({ url: '/pages/index/index' }) },
+
+  continueAdventure() {
+    if (mode !== 'level') return
+    const pages = getCurrentPages()
+    const previous = pages[pages.length - 2]
+    if (previous && previous.route === 'pages/levels/levels') {
+      wx.navigateBack()
+      return
+    }
+    wx.redirectTo({ url: '/pages/levels/levels?playType=quiz' })
+  },
 
   onPullDownRefresh() { openDictionaryOverlay(this, true) },
 
@@ -548,7 +654,7 @@ Page({
         word: question.word,
         options: question.options.map(option => ({ ...option, state: option.correct && answeredCorrect ? 'correct' as const : selectedWrongIds.has(option.id) ? 'wrong' as const : 'idle' as const })),
         entry, forms: formsForEntry(entry?.wordForms),
-        bookLabels: (entry?.bookIds || question.word.bookIds).map(id => id === 'high_school' ? '高中' : id === 'cet4' ? 'CET-4' : 'CET-6'),
+        bookLabels: (entry?.bookIds || question.word.bookIds).map(id => id === 'high_school' ? '高中' : id === 'cet4' ? 'CET-4' : id === 'cet6' ? 'CET-6' : '医护英语'),
         synonymsText: (entry?.synonyms || []).join(' · '), antonymsText: (entry?.antonyms || []).join(' · '),
         phase: stored.answeredCorrect ? 'explanation' : stored.phase,
         questionNumber: stored.questionNumber, completedWords: stored.completedWords,

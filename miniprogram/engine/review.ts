@@ -75,8 +75,25 @@ export const starsForAccuracy = (accuracy: number): number => {
   return 0
 }
 
+export const isLevelSessionComplete = (stats: SessionStats): boolean => {
+  if (stats.mode !== 'level' || !stats.level || !Number.isInteger(stats.level)) return false
+  if (!stats.targetCount || !Number.isInteger(stats.targetCount) || stats.targetCount < 1) return false
+  if (!Array.isArray(stats.targetWordIds) || stats.targetWordIds.length !== stats.targetCount) return false
+
+  const targetIds = new Set(stats.targetWordIds.filter(Boolean).map(String))
+  if (targetIds.size !== stats.targetCount) return false
+  const completedIds = new Set(
+    Object.entries(stats.uniqueCompletedIds)
+      .filter(([, completed]) => completed)
+      .map(([wordId]) => String(wordId)),
+  )
+  if (completedIds.size !== targetIds.size || stats.completedWords !== targetIds.size) return false
+  return [...targetIds].every(wordId => completedIds.has(wordId))
+}
+
 export const toSessionRecord = (stats: SessionStats, now: number = Date.now()): SessionRecord => {
   const firstTryAccuracy = calculateFirstTryAccuracy(stats)
+  const levelCompleted = stats.mode === 'level' ? isLevelSessionComplete(stats) : undefined
   return {
     sessionId: stats.sessionId,
     mode: stats.mode,
@@ -88,7 +105,8 @@ export const toSessionRecord = (stats: SessionStats, now: number = Date.now()): 
     accuracy: calculateAccuracy(stats),
     durationSeconds: Math.max(0, Math.round((now - stats.startedAt) / 1000)),
     bestStreak: stats.bestStreak,
-    stars: stats.mode === 'level' ? starsForAccuracy(firstTryAccuracy) : 0,
+    stars: levelCompleted ? starsForAccuracy(firstTryAccuracy) : 0,
+    levelCompleted,
     level: stats.level,
     source: stats.source,
     packId: stats.packId,

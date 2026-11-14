@@ -1,5 +1,15 @@
 # Third-party notices
 
+## Medical English demonstration vocabulary
+
+- Project: `yimmy23/medical-en-zh-glossary`
+- Repository: https://github.com/yimmy23/medical-en-zh-glossary
+- Imported file: `references/external-medical-translator.tsv`
+- License: CC0 1.0 Universal
+- Use in WordMatch: filtered English-Chinese medical and nursing terminology for the local “医护英语” demonstration vocabulary
+
+The upstream project marks the extended terminology table as unverified. WordMatch therefore labels this collection as an open demonstration vocabulary rather than an official METS vocabulary list. Terms containing unsupported characters, overly long card text, missing Chinese translations, or duplicate English headwords are excluded during import. Medical terminology must still be reviewed before it is used for formal examination preparation, publication, or clinical work.
+
 ## English vocabulary data
 
 - Project: `KyleBing/english-vocabulary`

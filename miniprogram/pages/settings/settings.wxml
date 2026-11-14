@@ -7,6 +7,46 @@
     </view>
 
     <view class="settings-group">
+      <text class="type-meta settings-group__label">外观</text>
+      <view
+        class="settings-item"
+        hover-class="settings-item--pressed"
+        role="button"
+        aria-expanded="{{themePickerOpen}}"
+        aria-label="角色与主题，当前为{{selectedCharacter.label}}"
+        bindtap="toggleThemePicker"
+      >
+        <view class="settings-item__character" style="--theme-color: {{selectedCharacter.color}}">
+          <image src="{{selectedCharacter.image}}" mode="aspectFit" />
+        </view>
+        <view class="settings-item__copy">
+          <text class="type-card-title">角色与主题</text>
+          <text class="type-assistive">当前：{{selectedCharacter.label}}</text>
+        </view>
+        <text class="settings-item__arrow settings-item__arrow--toggle {{themePickerOpen ? 'settings-item__arrow--open' : ''}}">⌄</text>
+      </view>
+
+      <view class="theme-panel" wx:if="{{themePickerOpen}}" role="radiogroup" aria-label="选择角色与界面主题">
+        <view
+          wx:for="{{characterThemes}}"
+          wx:key="id"
+          class="theme-option {{selectedTheme === item.id ? 'theme-option--active' : ''}}"
+          style="--theme-color: {{item.color}}"
+          data-theme="{{item.id}}"
+          role="radio"
+          aria-checked="{{selectedTheme === item.id}}"
+          aria-label="选择{{item.label}}主题"
+          hover-class="theme-option--pressed"
+          bindtap="selectCharacterTheme"
+        >
+          <image class="theme-option__image" src="{{item.image}}" mode="aspectFit" />
+          <text class="theme-option__name">{{item.label}}</text>
+          <view class="theme-option__check" wx:if="{{selectedTheme === item.id}}">✓</view>
+        </view>
+      </view>
+    </view>
+
+    <view class="settings-group">
       <text class="type-meta settings-group__label">学习记录</text>
       <view class="settings-item" hover-class="settings-item--pressed" bindtap="openWrongManager">
         <view class="settings-item__icon settings-item__icon--wrong">!</view>

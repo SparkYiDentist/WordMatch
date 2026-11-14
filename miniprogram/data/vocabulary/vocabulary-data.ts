@@ -105,6 +105,9 @@ const decodeUtf8 = (bytes: Uint8Array): string => {
   return result
 }
 
-const decodedJson = decodeUtf8(unpack(decodeZ85(VOCABULARY_DATA_Z85, VOCABULARY_PACKED_BYTES)))
+export const decodeVocabularyPackage = (source: string, byteLength: number): readonly EncodedWord[] => {
+  const decodedJson = decodeUtf8(unpack(decodeZ85(source, byteLength)))
+  return JSON.parse(decodedJson) as readonly EncodedWord[]
+}
 
-export const VOCABULARY_DATA = JSON.parse(decodedJson) as readonly EncodedWord[]
+export const VOCABULARY_DATA = decodeVocabularyPackage(VOCABULARY_DATA_Z85, VOCABULARY_PACKED_BYTES)

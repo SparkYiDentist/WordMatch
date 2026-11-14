@@ -12,6 +12,7 @@ export interface PersonalPackWord {
   systemWordId?: string
   originalDictionaryId?: string
   english?: string
+  phonetic?: string
   meanings?: string[]
   matchMeaning?: string
   fullMeaning?: string
@@ -184,11 +185,13 @@ const entryFromRecord = (
   const matchMeaning = record.matchMeaning.trim()
   if (!english || !matchMeaning) return null
   const system = record.systemWordId ? getWordById(record.systemWordId) : undefined
+  const phonetic = record.phonetic?.trim() || system?.phonetic
   const meanings = uniqueMeanings(record.meanings?.length ? record.meanings : parseMeanings(record.fullMeaning || matchMeaning))
   const fullMeaning = record.fullMeaning.trim() || meanings.join('；') || matchMeaning
   const usesSystemMeaning = Boolean(record.source === 'dictionary' && system
     && system!.english.toLocaleLowerCase() === english.toLocaleLowerCase()
     && system!.matchMeaning === matchMeaning
+    && (!record.phonetic || record.phonetic === system!.phonetic)
     && (!fullMeaning || system!.fullMeaning === fullMeaning))
   if (system && usesSystemMeaning) return { id: system.id, systemWordId: system.id }
   const identity = wordIdentity(english, system?.id)
@@ -201,6 +204,7 @@ const entryFromRecord = (
     systemWordId: system ? system.id : undefined,
     originalDictionaryId: system ? system.id : undefined,
     english,
+    phonetic,
     meanings: meanings.length ? meanings : [matchMeaning],
     matchMeaning,
     fullMeaning,
@@ -239,6 +243,7 @@ export const savePersonalWordPack = (
     existing.meanings = meanings
     existing.matchMeaning = preferIncoming ? record.matchMeaning : existing.matchMeaning
     existing.fullMeaning = meanings.join('；') || existing.fullMeaning
+    if (record.phonetic) existing.phonetic = record.phonetic
     if (preferIncoming) existing.source = record.source
   })
   const words = mergedRecords
@@ -370,7 +375,7 @@ export const resolvePersonalPackWords = (pack: PersonalWordPack): Word[] => pack
       displayMeanings: meanings.length ? meanings : [matchMeaning],
       displayMeaning: (meanings.length ? meanings : [matchMeaning]).join('；'),
       fullMeaning,
-      phonetic: system ? system.phonetic : undefined,
+      phonetic: entry.phonetic || (system ? system.phonetic : undefined),
       partOfSpeech: system ? system.partOfSpeech : undefined,
       bookIds: system ? system.bookIds : [],
     }

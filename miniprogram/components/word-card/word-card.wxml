@@ -8,7 +8,7 @@
   <block wx:if="{{!empty}}">
     <text wx:if="{{side === 'english'}}" class="{{englishClass}}">{{word.english}}</text>
     <text wx:else class="{{chineseClass}}">{{displayText}}</text>
-    <text wx:if="{{side === 'english' && word.partOfSpeech}}" class="card__meta">{{word.partOfSpeech}}</text>
+    <text wx:if="{{side === 'english' && metaText}}" class="{{metaClass}}">{{metaText}}</text>
   </block>
   <view wx:else class="card__placeholder"></view>
 </view>

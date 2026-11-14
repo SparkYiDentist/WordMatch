@@ -1,4 +1,5 @@
 <page-container
+  wx:if="{{visible}}"
   show="{{visible}}"
   position="right"
   overlay="{{false}}"
@@ -73,7 +74,7 @@
             <text class="result-row__meaning">{{item.matchMeaning}}</text>
             <view class="result-row__tags">
               <text class="match-tag">{{item.matchLabel}}</text>
-              <text wx:for="{{item.bookIds}}" wx:for-item="book" wx:key="*this" class="book-dot">{{book === 'high_school' ? '高中' : book === 'cet4' ? 'CET-4' : 'CET-6'}}</text>
+              <text wx:for="{{item.bookIds}}" wx:for-item="book" wx:key="*this" class="book-dot">{{book === 'high_school' ? '高中' : book === 'cet4' ? 'CET-4' : book === 'cet6' ? 'CET-6' : '医护英语'}}</text>
             </view>
           </view>
           <text class="result-row__arrow">›</text>
@@ -92,8 +93,7 @@
       <view class="detail-hero">
         <button class="detail-back" bindtap="goBack">‹ 返回结果</button>
         <view class="detail-word-row">
-          <text class="detail-word">{{selectedEntry.headword}}</text>
-          <button class="detail-pronunciation" bindtap="playPronunciation" loading="{{pronunciationLoading}}" disabled="{{pronunciationLoading}}" aria-label="播放 {{selectedEntry.headword}} 的发音">发音</button>
+          <view class="detail-word" bindtap="playPronunciation" role="button" aria-label="播放 {{selectedEntry.headword}} 的发音">{{selectedEntry.headword}}</view>
         </view>
         <view wx:if="{{selectedEntry.phonetic}}" class="phonetic-row"><text>/ {{selectedEntry.phonetic}} /</text></view>
       </view>

@@ -11,6 +11,8 @@ Component({
     displayText: '',
     englishClass: 'card__english',
     chineseClass: 'card__chinese',
+    metaText: '',
+    metaClass: 'card__meta',
     accessibilityLabel: '空位',
   },
   properties: {
@@ -43,11 +45,18 @@ Component({
     'word, side, empty'(word: Word | undefined, side: string, empty: boolean) {
       const english = word?.english || ''
       const displayText = word?.displayMeaning || word?.matchMeaning || ''
+      const phonetic = (word?.phonetic || '').trim().replace(/^\/+|\/+$/g, '')
+      const partOfSpeech = (word?.partOfSpeech || '').trim()
+      const metaText = [phonetic ? `/${phonetic}/` : '', partOfSpeech].filter(Boolean).join(' · ')
       this.setData({
         displayText,
         englishClass: lengthClass('card__english', english, 11, 13),
         chineseClass: lengthClass('card__chinese', displayText, 9, 13),
-        accessibilityLabel: empty ? '空位' : (side === 'english' ? english : displayText),
+        metaText,
+        metaClass: lengthClass('card__meta', metaText, 20, 28),
+        accessibilityLabel: empty ? '空位' : (side === 'english'
+          ? [english, phonetic ? `音标 ${phonetic}` : ''].filter(Boolean).join('，')
+          : displayText),
       })
     },
   },

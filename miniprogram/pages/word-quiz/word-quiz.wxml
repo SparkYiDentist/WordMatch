@@ -8,6 +8,7 @@
       <text class="quiz-top__mode-sub">WORD QUIZ</text>
     </view>
     <view class="quiz-top__side quiz-top__side--end">
+      <button wx:if="{{phase !== 'completed'}}" class="practice-menu-button" bindtap="openPracticeMenu" aria-label="练习设置">⋮</button>
       <button class="pause-button" bindtap="openPause">暂停</button>
     </view>
   </view>
@@ -21,8 +22,7 @@
       <view wx:if="{{word}}" class="word-card {{phase === 'correct-feedback' ? 'word-card--success' : ''}}">
         <text class="word-card__eyebrow">LOOK · THINK · CHOOSE</text>
         <view class="word-card__headword-row">
-          <text class="word-card__word">{{word.english}}</text>
-          <button class="pronunciation-button" bindtap="playCurrentWord" loading="{{pronunciationLoading}}" disabled="{{pronunciationLoading}}" aria-label="播放 {{word.english}} 的发音">发音</button>
+          <view class="word-card__word" bindtap="playCurrentWord" role="button" aria-label="播放 {{word.english}} 的发音">{{word.english}}</view>
         </view>
         <view wx:if="{{word.phonetic || word.partOfSpeech}}" class="word-card__meta">
           <text wx:if="{{word.phonetic}}">/{{word.phonetic}}/</text><text wx:if="{{word.partOfSpeech}}" class="pos-pill">{{word.partOfSpeech}}</text>
@@ -88,9 +88,9 @@
 
   <view wx:if="{{phase === 'completed'}}" class="result-view page-shell safe-bottom">
     <view class="result-mark">{{accuracy}}<text>%</text></view>
-    <text class="result-kicker">SESSION COMPLETE</text><text class="result-title">这一轮，认真读完了。</text>
+    <text class="result-kicker">{{levelResult ? 'LEVEL COMPLETE' : 'SESSION COMPLETE'}}</text><text class="result-title">{{levelResult ? resultTitle : '这一轮，认真读完了。'}}</text>
     <view class="result-grid"><view><text>{{completedWords}}</text><text>完成题数</text></view><view><text>{{resultFirstCorrect}}</text><text>首次答对</text></view><view><text>{{resultWrongCount}}</text><text>错误单词</text></view><view><text>{{durationText}}</text><text>学习时长</text></view></view>
-    <button wx:if="{{resultWrongCount}}" class="result-primary" bindtap="reviewWrongWords">复习本次错词</button><button class="result-secondary" bindtap="goHome">返回首页</button>
+    <button wx:if="{{levelResult}}" class="result-primary" bindtap="continueAdventure">继续冒险</button><button wx:if="{{resultWrongCount}}" class="{{levelResult ? 'result-secondary' : 'result-primary'}}" bindtap="reviewWrongWords">复习本次错词</button><button class="result-secondary" bindtap="goHome">返回首页</button>
   </view>
 
   <view wx:if="{{pauseVisible}}" class="pause-backdrop">

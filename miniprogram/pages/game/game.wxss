@@ -8,13 +8,15 @@
   flex-direction: column;
   background: radial-gradient(circle at 90% 4%, rgba(92, 192, 164, .14), transparent 30%), #f4faf7;
 }
-.game-top { flex-shrink: 0; min-height: 82rpx; display: grid; grid-template-columns: 158rpx minmax(0, 1fr) 158rpx; align-items: center; column-gap: 8rpx; }
-.game-top__side { width: 158rpx; display: flex; align-items: center; justify-content: flex-start; }
+.game-top { flex-shrink: 0; min-height: 82rpx; display: grid; grid-template-columns: 112rpx minmax(0, 1fr) 190rpx; align-items: center; column-gap: 8rpx; }
+.game-top__side { width: 112rpx; display: flex; align-items: center; justify-content: flex-start; }
 .game-top__side--end { justify-content: flex-end; }
-.back-button, .pause-button { min-height: 72rpx; margin: 0; padding: 8rpx; border-radius: 20rpx; display: flex; align-items: center; justify-content: center; background: transparent; color: #193f36; line-height: 1.2; }
+.game-top__side--end { width: 190rpx; }
+.back-button, .pause-button, .practice-menu-button { min-height: 72rpx; margin: 0; padding: 8rpx; border-radius: 20rpx; display: flex; align-items: center; justify-content: center; background: transparent; color: #193f36; line-height: 1.2; }
 .back-button { width: 72rpx; font-family: "Helvetica Neue", Arial, sans-serif; font-size: 56rpx; font-weight: 300; }
-.pause-button { width: 88rpx; font-size: 24rpx; font-weight: 600; }
-.focus-button { position: relative; width: 62rpx; min-width: 62rpx; height: 62rpx; min-height: 62rpx; margin: 0 4rpx 0 0; padding: 0; border-radius: 20rpx; background: rgba(255,255,255,.76); color: #174f45; box-shadow: inset 0 0 0 1rpx rgba(23,79,69,.05); }
+.pause-button { width: 76rpx; font-size: 24rpx; font-weight: 600; }
+.practice-menu-button { width: 50rpx; min-width: 50rpx; font-family: "Helvetica Neue", Arial, sans-serif; font-size: 44rpx; font-weight: 700; }
+.focus-button { position: relative; width: 58rpx; min-width: 58rpx; height: 62rpx; min-height: 62rpx; margin: 0 2rpx 0 0; padding: 0; border-radius: 20rpx; background: rgba(255,255,255,.76); color: #174f45; box-shadow: inset 0 0 0 1rpx rgba(23,79,69,.05); }
 .focus-button__icon { position: absolute; top: 15rpx; left: 15rpx; width: 32rpx; height: 31rpx; border: 4rpx solid currentColor; border-bottom: 0; border-radius: 16rpx 16rpx 0 0; box-sizing: border-box; }
 .focus-button__icon::before, .focus-button__icon::after { content: ""; position: absolute; top: 17rpx; width: 8rpx; height: 14rpx; border-radius: 5rpx; background: currentColor; }
 .focus-button__icon::before { left: -7rpx; }
@@ -127,10 +129,12 @@
 
 @media (max-width: 350px) {
   .game-page { padding-right: 20rpx; padding-left: 20rpx; }
-  .game-top { grid-template-columns: 142rpx minmax(0, 1fr) 142rpx; column-gap: 4rpx; }
-  .game-top__side { width: 142rpx; }
-  .pause-button { width: 80rpx; }
-  .focus-button { width: 58rpx; min-width: 58rpx; }
+  .game-top { grid-template-columns: 92rpx minmax(0, 1fr) 180rpx; column-gap: 4rpx; }
+  .game-top__side { width: 92rpx; }
+  .game-top__side--end { width: 180rpx; }
+  .pause-button { width: 72rpx; }
+  .practice-menu-button { width: 48rpx; min-width: 48rpx; }
+  .focus-button { width: 56rpx; min-width: 56rpx; }
   .sound-grid { padding-right: 24rpx; padding-left: 24rpx; column-gap: 22rpx; }
   .sound-card { min-height: 120rpx; padding: 18rpx 14rpx; }
   .sound-card--selected { padding-right: 38rpx; }

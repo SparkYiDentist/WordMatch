@@ -1,8 +1,23 @@
 import { Word } from './types'
 import { shuffle } from './refill'
 
-export const LEVEL_COUNT = 10
+export const CHAPTER_COUNT = 10
+export const LEVELS_PER_CHAPTER = 10
+export const LEVEL_COUNT = CHAPTER_COUNT * LEVELS_PER_CHAPTER
 export const LEVEL_WORD_COUNT = 20
+
+export interface ChapterStage {
+  chapter: number
+  stage: number
+  label: string
+}
+
+export const toChapterStage = (level: number): ChapterStage => {
+  const normalized = Math.max(1, Math.min(LEVEL_COUNT, Math.floor(level) || 1))
+  const chapter = Math.floor((normalized - 1) / LEVELS_PER_CHAPTER) + 1
+  const stage = ((normalized - 1) % LEVELS_PER_CHAPTER) + 1
+  return { chapter, stage, label: `${chapter}-${stage}` }
+}
 
 const seededRandom = (seed: number): (() => number) => {
   let value = seed % 2147483647

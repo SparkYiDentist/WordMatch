@@ -46,7 +46,7 @@
     "tabIndent": "insertSpaces",
     "tabSize": 2
   },
-  "libVersion": "trial",
+  "libVersion": "3.17.4",
   "packOptions": {
     "ignore": [
       {
@@ -62,8 +62,32 @@
         "value": "data/vocabulary/vocabulary-data.js"
       },
       {
+        "type": "folder",
+        "value": "miniprogram_npm/pako"
+      },
+      {
         "type": "file",
-        "value": "miniprogram_npm/pako/index.js.map"
+        "value": "assets/characters/character-music.png"
+      },
+      {
+        "type": "file",
+        "value": "assets/characters/character-detective.png"
+      },
+      {
+        "type": "file",
+        "value": "assets/characters/character-student.png"
+      },
+      {
+        "type": "file",
+        "value": "assets/characters/character-sneaker.png"
+      },
+      {
+        "type": "file",
+        "value": "assets/characters/character-fashion.png"
+      },
+      {
+        "type": "file",
+        "value": "assets/characters/character-dinosaur.png"
       }
     ],
     "include": []

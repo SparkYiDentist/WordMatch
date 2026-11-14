@@ -1,6 +1,7 @@
 import { emptySelection, isMatchingPair, selectCard, withSelectedStates } from '../../engine/matching'
 import { createSlots, refillSlots, shuffle } from '../../engine/refill'
-import { calculateAccuracy, createSessionStats, registerJudgement } from '../../engine/review'
+import { calculateAccuracy, createSessionStats, isLevelSessionComplete, registerJudgement } from '../../engine/review'
+import { LEVEL_COUNT, LEVEL_WORD_COUNT } from '../../engine/modes'
 import {
   BookId,
   CardSide,
@@ -27,6 +28,14 @@ import {
   ambientAudioService,
 } from '../../services/ambient-audio-service'
 import { wordAudioService } from '../../services/word-audio-service'
+import {
+  ENDLESS_REMINDER_OPTIONS,
+  PracticeSettings,
+  formatReminderCount,
+  loadPracticeSettings,
+  savePracticeSettings,
+  shouldShowEndlessReminder,
+} from '../../services/practice-settings'
 import {
   getPersonalPackAvailableWords,
   getPersonalWordPack,
@@ -87,6 +96,7 @@ interface GamePageData {
   pullHintVisible: boolean
   pullHintReady: boolean
   isEndless: boolean
+  isLevel: boolean
   focusPanelVisible: boolean
   focusSheetOffset: number
   focusSheetGesture: boolean
@@ -126,6 +136,10 @@ let lastStudyActivityAt = 0
 let hiddenAt = 0
 let ambientSettings: AmbientSettings
 let ambientWasPlayingBeforePause = false
+let practiceSettings: PracticeSettings
+let lastEndlessReminderAt = 0
+type LevelSessionState = 'playing' | 'paused' | 'exited' | 'completed' | 'settled'
+let levelSessionState: LevelSessionState = 'playing'
 
 const ambientCards = (selectedId: AmbientSoundId): AmbientSoundCard[] => (
   AMBIENT_SOUND_OPTIONS.map(({ id, name, englishName }) => ({
@@ -134,7 +148,7 @@ const ambientCards = (selectedId: AmbientSoundId): AmbientSoundCard[] => (
 )
 
 const parseBookId = (value: string | undefined): BookId => (
-  value === 'cet4' || value === 'cet6' ? value : 'high_school'
+  value === 'cet4' || value === 'cet6' || value === 'medical' ? value : 'high_school'
 )
 
 const activeWords = (left: CardSlot[]): Word[] => left
@@ -169,6 +183,10 @@ Page<GamePageData, {
   goBack(): void
   openPause(): void
   resumeGame(): void
+  openPracticeMenu(): void
+  openEndlessReminderOptions(): void
+  persistPracticeSettings(patch: Partial<PracticeSettings>): void
+  maybeShowEndlessReminder(): boolean
   saveAndExit(): void
   finishSession(): void
   openDictionary(): void
@@ -208,6 +226,7 @@ Page<GamePageData, {
     pullHintVisible: false,
     pullHintReady: false,
     isEndless: false,
+    isLevel: false,
     focusPanelVisible: false,
     focusSheetOffset: 0,
     focusSheetGesture: false,
@@ -248,12 +267,14 @@ Page<GamePageData, {
     ambientAudioService.destroy()
     wordAudioService.stop()
     if (!sessionSaved && session && (session.pairAttempts > 0 || session.completedWords > 0)) {
+      if (config && config.mode === 'level' && levelSessionState !== 'settled') levelSessionState = 'exited'
       saveSessionOnce(sessionWithActiveDuration())
       sessionSaved = true
     }
   },
 
   onShow() {
+    practiceSettings = loadPracticeSettings()
     if (hiddenAt) pausedDuration += Date.now() - hiddenAt
     hiddenAt = 0
     if (session && !pausedAt) lastStudyActivityAt = Date.now()
@@ -273,10 +294,10 @@ Page<GamePageData, {
     const mode = query.mode === 'level' || query.mode === 'custom' ? query.mode : 'endless'
     const profile = loadProfile()
     if (mode === 'level') {
-      const level = Math.max(1, Math.min(10, Number(query.level) || 1))
+      const level = Math.max(1, Math.min(LEVEL_COUNT, Number(query.level) || 1))
       activeBookId = parseBookId(query.bookId)
-      sourcePool = getLevelWords(activeBookId, level)
-      config = { mode, title: `闯关模式 · 第 ${level} 关`, targetCount: sourcePool.length, level }
+      sourcePool = getLevelWords(activeBookId, level, LEVEL_WORD_COUNT)
+      config = { mode, title: `闯关模式 · 第 ${level} 关`, targetCount: LEVEL_WORD_COUNT, level }
     } else if (mode === 'custom') {
       const scope = query.scope === 'unlearned' || query.scope === 'wrong' ? query.scope : 'all'
       const requested = Math.max(1, Number(query.count) || 20)
@@ -308,6 +329,16 @@ Page<GamePageData, {
       config = { mode, title: '无尽模式', targetCount: null, bookId: activeBookId }
     }
 
+    if (config.mode === 'level' && sourcePool.length !== config.targetCount) {
+      wx.showModal({
+        title: '暂时无法开始挑战',
+        content: `本关需要 ${config.targetCount} 个目标单词，当前只生成了 ${sourcePool.length} 个。请更换词库或稍后重试。`,
+        showCancel: false,
+        success: () => wx.navigateBack(),
+      })
+      return
+    }
+
     if (sourcePool.length < (config.source === 'personal_pack' ? 5 : 1)) {
       wx.showModal({
         title: '没有可用单词',
@@ -325,10 +356,21 @@ Page<GamePageData, {
     selection = emptySelection()
     pendingMatch = null
     endlessSeenIds = new Set<string>()
+    lastEndlessReminderAt = 0
+    practiceSettings = loadPracticeSettings()
     pausedDuration = 0
     pausedAt = 0
     sessionSaved = false
     session = createSessionStats(config)
+    session.targetWordIds = config.mode === 'level' ? sourcePool.map(word => word.id) : undefined
+    levelSessionState = 'playing'
+    if (config.mode === 'level') {
+      try {
+        wx.enableAlertBeforeUnload({ message: '本关尚未完成，退出后不会解锁下一关。' })
+      } catch (_error) {
+        // Older clients still save an incomplete session safely in onUnload.
+      }
+    }
     lastStudyActivityAt = Date.now()
     hiddenAt = 0
     const initial = this.takeNextWords(Math.min(5, sourcePool.length), [])
@@ -355,6 +397,7 @@ Page<GamePageData, {
       pullHintVisible: false,
       pullHintReady: false,
       isEndless: config.mode === 'endless',
+      isLevel: config.mode === 'level',
       focusPanelVisible: false,
       focusEnabled: config.mode === 'endless' && ambientSettings.focusEnabled,
       feedbackSoundEnabled: ambientSettings.feedbackSoundEnabled,
@@ -364,6 +407,10 @@ Page<GamePageData, {
       ambientError: '',
       ambientSoundCards: ambientCards(ambientSettings.soundId),
     })
+    if (practiceSettings.pronunciationEnabled) {
+      const upcoming = sourceQueue.slice(queueCursor, queueCursor + 5)
+      void wordAudioService.preload([...initial, ...upcoming].map(word => word.english))
+    }
     this.startTimer()
   },
 
@@ -426,7 +473,7 @@ Page<GamePageData, {
     const result = selectCard(selection, side, index, slots, this.data.interactionLocked)
     if (result.ignored) return
     const tappedWord = slots[index]?.word
-    if (side === 'english' && tappedWord) this.playPronunciation(tappedWord)
+    if (side === 'english' && tappedWord && practiceSettings.pronunciationEnabled) this.playPronunciation(tappedWord)
     selection = result.selection
     this.setData({
       leftCards: withSelectedStates(this.data.leftCards, selection.englishIndex),
@@ -546,6 +593,8 @@ Page<GamePageData, {
       return
     }
 
+    if (this.maybeShowEndlessReminder()) return
+
     if (session.completedWords % 2 === 0 || activeWords(this.data.leftCards).length === 0) {
       const current = activeWords(this.data.leftCards)
       const emptyCount = 5 - current.length
@@ -621,12 +670,14 @@ Page<GamePageData, {
     }
     ambientWasPlayingBeforePause = this.data.ambientPlaying
     ambientAudioService.pause()
+    if (config.mode === 'level') levelSessionState = 'paused'
     this.setData({ pauseVisible: true, interactionLocked: true })
   },
 
   resumeGame() {
     if (pausedAt) pausedDuration += Date.now() - pausedAt
     pausedAt = 0
+    if (config.mode === 'level') levelSessionState = 'playing'
     lastStudyActivityAt = Date.now()
     this.setData({ pauseVisible: false, interactionLocked: false })
     this.updateTimer()
@@ -635,6 +686,92 @@ Page<GamePageData, {
       ambientAudioService.play(ambientSettings.soundId)
     }
     ambientWasPlayingBeforePause = false
+  },
+
+  openPracticeMenu() {
+    if (this.data.pauseVisible || this.data.dictionaryOpen || this.data.focusPanelVisible) return
+    practiceSettings = loadPracticeSettings()
+    const itemList = [
+      `单词发音：${practiceSettings.pronunciationEnabled ? '已开启' : '已关闭'}`,
+    ]
+    if (config.mode === 'endless') {
+      itemList.push(`学习提醒：${formatReminderCount(practiceSettings.endlessReminderCount)}`)
+    }
+    wx.showActionSheet({
+      itemList,
+      success: result => {
+        if (result.tapIndex === 0) {
+          const enabled = !practiceSettings.pronunciationEnabled
+          this.persistPracticeSettings({ pronunciationEnabled: enabled })
+          if (!enabled) wordAudioService.stop()
+          wx.showToast({ title: enabled ? '单词发音已开启' : '单词发音已关闭', icon: 'none' })
+        } else if (result.tapIndex === 1 && config.mode === 'endless') {
+          this.openEndlessReminderOptions()
+        }
+      },
+    })
+  },
+
+  openEndlessReminderOptions() {
+    const itemList = ENDLESS_REMINDER_OPTIONS.map(count => (
+      `${count === practiceSettings.endlessReminderCount ? '✓ ' : ''}${formatReminderCount(count)}`
+    ))
+    wx.showActionSheet({
+      itemList: [...itemList],
+      success: result => {
+        const count = ENDLESS_REMINDER_OPTIONS[result.tapIndex]
+        if (count === undefined) return
+        lastEndlessReminderAt = session.completedWords
+        this.persistPracticeSettings({ endlessReminderCount: count })
+        wx.showToast({ title: `学习提醒：${formatReminderCount(count)}`, icon: 'none' })
+      },
+    })
+  },
+
+  persistPracticeSettings(patch) {
+    practiceSettings = savePracticeSettings({ ...practiceSettings, ...patch })
+  },
+
+  maybeShowEndlessReminder() {
+    if (config.mode !== 'endless' || !shouldShowEndlessReminder(
+      session.completedWords,
+      practiceSettings.endlessReminderCount,
+      lastEndlessReminderAt,
+    )) return false
+    lastEndlessReminderAt = session.completedWords
+    pausedAt = Date.now()
+    lastStudyActivityAt = 0
+    if (timerId !== null) {
+      clearInterval(timerId)
+      timerId = null
+    }
+    ambientWasPlayingBeforePause = this.data.ambientPlaying
+    ambientAudioService.pause()
+    this.setData({ interactionLocked: true })
+    const continueLearning = () => {
+      if (pausedAt) pausedDuration += Date.now() - pausedAt
+      pausedAt = 0
+      lastStudyActivityAt = Date.now()
+      this.updateTimer()
+      this.startTimer()
+      if (ambientWasPlayingBeforePause && ambientSettings.soundId !== 'off') {
+        ambientAudioService.play(ambientSettings.soundId)
+      }
+      ambientWasPlayingBeforePause = false
+      this.handleAfterRemoval()
+    }
+    wx.showModal({
+      title: `已学习 ${session.completedWords} 个单词`,
+      content: '这一阶段完成了。要继续学习，还是保存本次进度并结束？',
+      cancelText: '结束学习',
+      confirmText: '继续学习',
+      success: result => {
+        if (result.confirm) continueLearning()
+        else this.finishSession()
+      },
+      fail: continueLearning,
+    })
+    return true
   },
 
   openDictionary() {
@@ -836,20 +973,40 @@ Page<GamePageData, {
   saveAndExit() {
     ambientWasPlayingBeforePause = false
     ambientAudioService.stop()
+    if (config.mode === 'level') levelSessionState = 'exited'
     if (!sessionSaved) {
       saveSessionOnce(sessionWithActiveDuration())
       sessionSaved = true
+    }
+    if (config.mode === 'level') {
+      try { wx.disableAlertBeforeUnload() } catch (_error) { /* best effort */ }
+      wx.navigateBack({
+        fail: () => wx.redirectTo({ url: '/pages/levels/levels?playType=matching' }),
+      })
+      return
     }
     wx.redirectTo({ url: '/pages/result/result' })
   },
 
   finishSession() {
+    if (config.mode === 'level') {
+      if (levelSessionState === 'completed' || levelSessionState === 'settled' || levelSessionState === 'exited') return
+      if (!isLevelSessionComplete(session)) {
+        this.setData({ interactionLocked: false, feedback: '尚有目标单词未完成' })
+        return
+      }
+      levelSessionState = 'completed'
+    }
     ambientWasPlayingBeforePause = false
     ambientAudioService.stop()
     this.setData({ interactionLocked: true, feedback: '完成训练，正在生成结果…' })
     if (!sessionSaved) {
       saveSessionOnce(sessionWithActiveDuration())
       sessionSaved = true
+    }
+    if (config.mode === 'level') {
+      levelSessionState = 'settled'
+      try { wx.disableAlertBeforeUnload() } catch (_error) { /* best effort */ }
     }
     setTimeout(() => wx.redirectTo({ url: '/pages/result/result' }), 360)
   },

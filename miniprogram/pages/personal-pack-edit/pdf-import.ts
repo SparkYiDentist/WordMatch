@@ -28,15 +28,21 @@ let inflateModule: InflateModule | null = null
 const inflatePdfBytes = (bytes: Uint8Array): Uint8Array => {
   if (!inflateModule) {
     try {
-      // Load only when a compressed PDF is actually selected. This keeps the page usable before WeChat npm is built.
-      const loaded = require('pako') as InflateModule | { default?: InflateModule }
+      // The mini program vendors pako's inflate-only build to avoid shipping the full compression package.
+      let loaded: InflateModule | { default?: InflateModule }
+      try {
+        loaded = require('./pako-inflate.min') as InflateModule | { default?: InflateModule }
+      } catch (_vendorError) {
+        // Node tests and development scripts can resolve the installed npm package directly.
+        loaded = require('pako') as InflateModule | { default?: InflateModule }
+      }
       inflateModule = 'inflate' in loaded ? loaded : loaded.default || null
     } catch (_error) {
-      throw new PdfImportError('dependency_missing', 'PDF 组件尚未构建。请在微信开发者工具中选择“工具 → 构建 npm”后重试。')
+      throw new PdfImportError('dependency_missing', 'PDF 解压组件缺失，请重新编译项目后重试。')
     }
   }
   if (!inflateModule) {
-    throw new PdfImportError('dependency_missing', 'PDF 组件尚未构建。请在微信开发者工具中选择“工具 → 构建 npm”后重试。')
+    throw new PdfImportError('dependency_missing', 'PDF 解压组件缺失，请重新编译项目后重试。')
   }
   return inflateModule.inflate(bytes)
 }

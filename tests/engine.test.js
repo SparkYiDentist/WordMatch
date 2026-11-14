@@ -7,13 +7,14 @@ const review = require('../.test-build/engine/review.js')
 const modes = require('../.test-build/engine/modes.js')
 const vocabulary = require('../.test-build/services/vocabulary-service.js')
 const wordImport = require('../.test-build/services/word-import.js')
-const pdfImport = require('../.test-build/services/pdf-import.js')
+const pdfImport = require('../.test-build/pages/personal-pack-edit/pdf-import.js')
 const personalPacks = require('../.test-build/services/personal-word-pack.js')
-const storageManager = require('../.test-build/services/storage-manager.js')
+const storageManager = require('../.test-build/pages/storage-manager/storage-manager-service.js')
 const dictionarySearch = require('../.test-build/services/search-index-service.js')
 const dictionary = require('../.test-build/services/dictionary-service.js')
 const searchHistory = require('../.test-build/services/search-history-service.js')
 const dailyLearning = require('../.test-build/services/daily-learning.js')
+const practiceSettings = require('../.test-build/services/practice-settings.js')
 const quiz = require('../.test-build/engine/quiz.js')
 
 const makeWord = (id, english, matchMeaning) => ({
@@ -176,8 +177,8 @@ test('星级阈值正确', () => {
   assert.equal(review.starsForAccuracy(59), 0)
 })
 
-test('十个关卡各取 20 个且关内不重复、同关结果稳定', () => {
-  for (let level = 1; level <= 10; level += 1) {
+test('一百个关卡各取 20 个且关内不重复、同关结果稳定', () => {
+  for (let level = 1; level <= modes.LEVEL_COUNT; level += 1) {
     const words = vocabulary.getLevelWords('high_school', level)
     const repeated = vocabulary.getLevelWords('high_school', level)
     assert.equal(words.length, 20)
@@ -301,6 +302,21 @@ test('导入解析支持逐行、Tab、CSV 和连接符且去重', () => {
   assert.equal(parsed.duplicateCount, 1)
 })
 
+test('导入解析支持单词-音标-释义三段格式并保护连字符单词', () => {
+  const parsed = wordImport.parseWordText([
+    'abandon - /əˈbændən/ - 放弃；抛弃',
+    'achieve\t/əˈtʃiːv/\t实现',
+    '"maintain","/meɪnˈteɪn/","维持，保持"',
+    'well-being - /ˌwel ˈbiːɪŋ/ - 幸福；福祉',
+  ].join('\n'))
+  assert.deepEqual(parsed.rows, [
+    { english: 'abandon', phonetic: 'əˈbændən', meaning: '放弃；抛弃', meanings: ['放弃', '抛弃'] },
+    { english: 'achieve', phonetic: 'əˈtʃiːv', meaning: '实现', meanings: ['实现'] },
+    { english: 'maintain', phonetic: 'meɪnˈteɪn', meaning: '维持，保持', meanings: ['维持，保持'] },
+    { english: 'well-being', phonetic: 'ˌwel ˈbiːɪŋ', meaning: '幸福；福祉', meanings: ['幸福', '福祉'] },
+  ])
+})
+
 test('批量检索不编造未找到释义并保留用户释义', () => {
   const resolved = wordImport.resolveImportedWords([
     { english: 'achieve', meaning: '' },
@@ -403,6 +419,22 @@ test('个人词包按独立键保存并独立累计学习记录', () => {
   assert.equal(summary.practicedWordCount, 1)
   personalPacks.deletePersonalWordPack(pack.id)
   assert.equal(personalPacks.listPersonalWordPacks().length, 0)
+})
+
+test('个人词包保存并恢复用户导入音标且不覆盖系统词库', () => {
+  const storage = new Map()
+  global.wx = {
+    getStorageSync: key => storage.get(key),
+    setStorageSync: (key, value) => storage.set(key, structuredClone(value)),
+    removeStorageSync: key => storage.delete(key),
+    getStorageInfoSync: () => ({ currentSize: 0, limitSize: 10240, keys: [...storage.keys()] }),
+  }
+  const [record] = wordImport.resolveImportedWords([
+    { english: 'achieve', phonetic: 'custom-phonetic', meaning: '实现' },
+  ])
+  const pack = personalPacks.savePersonalWordPack('音标测试', [record])
+  assert.equal(personalPacks.resolvePersonalPackWords(pack)[0].phonetic, 'custom-phonetic')
+  assert.notEqual(vocabulary.getWordById(record.systemWordId).phonetic, 'custom-phonetic')
 })
 
 test('用户导入词在不同词包使用独立稳定 ID，并可直接用于配对和四选一', () => {
@@ -813,6 +845,32 @@ test('沉浸设置校验音效与独立开关并保护设置 Key', () => {
   assert.equal(storageManager.classifyStorageKey('wordmatch:v2:ambientSettings'), 'settings')
 })
 
+test('练习设置兼容旧数据并按无尽模式学习数量触发提醒', () => {
+  assert.deepEqual(practiceSettings.normalizePracticeSettings(undefined), {
+    pronunciationEnabled: true,
+    endlessReminderCount: 20,
+  })
+  assert.deepEqual(practiceSettings.normalizePracticeSettings({
+    pronunciationEnabled: false,
+    endlessReminderCount: 50,
+  }), {
+    pronunciationEnabled: false,
+    endlessReminderCount: 50,
+  })
+  assert.deepEqual(practiceSettings.normalizePracticeSettings({
+    pronunciationEnabled: 'invalid',
+    endlessReminderCount: 17,
+  }), {
+    pronunciationEnabled: true,
+    endlessReminderCount: 20,
+  })
+  assert.equal(practiceSettings.shouldShowEndlessReminder(20, 20, 0), true)
+  assert.equal(practiceSettings.shouldShowEndlessReminder(20, 20, 20), false)
+  assert.equal(practiceSettings.shouldShowEndlessReminder(19, 20, 0), false)
+  assert.equal(practiceSettings.shouldShowEndlessReminder(100, 0, 0), false)
+  assert.equal(storageManager.classifyStorageKey('wordmatch:v2:practiceSettings'), 'settings')
+})
+
 test('环境音服务复用单一播放器并在切换、暂停和销毁时清理状态', async () => {
   let created = 0
   let stopped = 0
@@ -852,6 +910,9 @@ test('环境音服务复用单一播放器并在切换、暂停和销毁时清�
     offAudioInterruptionBegin: callback => { removedInterruptionHandler = callback },
   }
   const { ambientAudioService } = require('../.test-build/services/ambient-audio-service.js')
+  await ambientAudioService.preload(['rain', 'rain'])
+  assert.equal(downloaded.length, 1)
+  assert.equal(created, 0)
   assert.equal(await ambientAudioService.play('rain'), true)
   assert.equal(await ambientAudioService.play('ocean'), true)
   assert.equal(created, 1)
@@ -861,11 +922,242 @@ test('环境音服务复用单一播放器并在切换、暂停和销毁时清�
   assert.equal(context.volume, 1)
   assert.equal(stopped >= 1, true)
   assert.equal(await ambientAudioService.play('white-noise'), true)
-  assert.equal(downloaded[2], 'https://raw.githubusercontent.com/SparkYiDentist/WordMatch/main/remote-assets/ambient/white-noise.wav')
+  assert.equal(downloaded[2], 'https://cdn.jsdelivr.net/gh/SparkYiDentist/WordMatch@main/remote-assets/ambient/white-noise.wav')
   assert.equal(context.src, '/user-data/wordmatch-cache/audio/ambient-v2/white-noise.wav')
   interruptionHandler()
   assert.equal(ambientAudioService.getState().playing, false)
   ambientAudioService.destroy()
   assert.equal(context.destroyed, true)
   assert.equal(removedInterruptionHandler, interruptionHandler)
+})
+
+test('百关编号按每十关一章映射且边界稳定', () => {
+  assert.equal(modes.LEVEL_COUNT, 100)
+  assert.deepEqual(modes.toChapterStage(1), { chapter: 1, stage: 1, label: '1-1' })
+  assert.deepEqual(modes.toChapterStage(10), { chapter: 1, stage: 10, label: '1-10' })
+  assert.deepEqual(modes.toChapterStage(11), { chapter: 2, stage: 1, label: '2-1' })
+  assert.deepEqual(modes.toChapterStage(20), { chapter: 2, stage: 10, label: '2-10' })
+  assert.deepEqual(modes.toChapterStage(100), { chapter: 10, stage: 10, label: '10-10' })
+})
+
+const makeLevelSession = ({
+  sessionId,
+  level,
+  playType = 'matching',
+  correctCount = 20,
+  completedCount = 20,
+  targetCount = 20,
+  targetWordIds = Array.from({ length: targetCount }, (_, index) => `word-${index}`),
+}) => {
+  const firstAttemptByWord = Object.fromEntries(
+    Array.from({ length: targetCount }, (_, index) => [`word-${index}`, index < correctCount]),
+  )
+  return {
+    sessionId,
+    mode: 'level',
+    modeTitle: `第 ${level} 关`,
+    targetCount,
+    targetWordIds,
+    startedAt: 0,
+    finishedAt: null,
+    pairAttempts: 20,
+    correctPairs: completedCount,
+    completedWords: completedCount,
+    currentStreak: 0,
+    bestStreak: correctCount,
+    uniqueCompletedIds: Object.fromEntries(
+      Array.from({ length: completedCount }, (_, index) => [`word-${index}`, true]),
+    ),
+    firstAttemptByWord,
+    level,
+    source: 'system',
+    playType,
+  }
+}
+
+test('闯关必须完成全部不同目标词，退出、队列耗尽和重复词都不能伪造通关', () => {
+  for (const completedCount of [0, 5, 19]) {
+    assert.equal(review.isLevelSessionComplete(makeLevelSession({
+      sessionId: `partial-${completedCount}`, level: 1, completedCount,
+    })), false)
+  }
+  assert.equal(review.isLevelSessionComplete(makeLevelSession({
+    sessionId: 'complete-20', level: 1, completedCount: 20,
+  })), true)
+  assert.equal(review.isLevelSessionComplete(makeLevelSession({
+    sessionId: 'missing-targets', level: 1, completedCount: 19, targetCount: 20,
+    targetWordIds: Array.from({ length: 19 }, (_, index) => `word-${index}`),
+  })), false)
+  assert.equal(review.isLevelSessionComplete(makeLevelSession({
+    sessionId: 'duplicate-target', level: 1, completedCount: 20,
+    targetWordIds: [...Array.from({ length: 19 }, (_, index) => `word-${index}`), 'word-18'],
+  })), false)
+})
+
+test('未完成闯关只保存学习会话，不写星级、不解锁下一关也不产生动画事件', () => {
+  for (const completedCount of [0, 5, 19]) {
+    const values = new Map()
+    global.wx = {
+      getStorageSync: key => values.get(key),
+      setStorageSync: (key, value) => values.set(key, structuredClone(value)),
+      showToast: () => {},
+    }
+    const storage = require('../.test-build/services/storage.js')
+    const record = storage.saveSessionOnce(makeLevelSession({
+      sessionId: `exit-${completedCount}`, level: 1, completedCount,
+    }), 1000)
+    const profile = storage.loadProfile()
+    assert.equal(record.levelCompleted, false)
+    assert.equal(record.stars, 0)
+    assert.deepEqual(profile.levelProgress, { 1: 0 })
+    assert.deepEqual(profile.completedLevels, [])
+    assert.equal(profile.sessionHistory[0].completedWords, completedCount)
+    assert.equal(storage.consumeLevelCompletionEvent('matching'), null)
+  }
+})
+
+test('已通关关卡重玩中途退出不覆盖最佳星级和既有解锁状态', () => {
+  const values = new Map()
+  global.wx = {
+    getStorageSync: key => values.get(key),
+    setStorageSync: (key, value) => values.set(key, structuredClone(value)),
+    showToast: () => {},
+  }
+  const storage = require('../.test-build/services/storage.js')
+  storage.saveSessionOnce(makeLevelSession({ sessionId: 'passed', level: 1 }), 1000)
+  storage.consumeLevelCompletionEvent('matching')
+  storage.saveSessionOnce(makeLevelSession({
+    sessionId: 'replay-exit', level: 1, completedCount: 5, correctCount: 5,
+  }), 2000)
+  const profile = storage.loadProfile()
+  assert.equal(profile.levelProgress['1'], 3)
+  assert.equal(profile.levelProgress['2'], 0)
+  assert.deepEqual(profile.completedLevels, [1])
+  assert.equal(storage.consumeLevelCompletionEvent('matching'), null)
+})
+
+test('章末未完成不会晋级，全部完成后只结算一次', () => {
+  const progress = Object.fromEntries(Array.from({ length: 10 }, (_, index) => [String(index + 1), index < 9 ? 2 : 0]))
+  const values = new Map([['wordmatch:v2:profile', {
+    schemaVersion: 2, wordProgressById: {}, learnedWordIds: [], dailyStats: {},
+    levelProgress: progress, completedLevels: Array.from({ length: 9 }, (_, index) => index + 1), sessionHistory: [],
+  }]])
+  global.wx = {
+    getStorageSync: key => values.get(key),
+    setStorageSync: (key, value) => values.set(key, structuredClone(value)),
+    showToast: () => {},
+  }
+  const storage = require('../.test-build/services/storage.js')
+  storage.saveSessionOnce(makeLevelSession({ sessionId: 'level-10-partial', level: 10, completedCount: 9 }), 1000)
+  assert.equal(storage.loadProfile().levelProgress['11'], undefined)
+  assert.equal(storage.consumeLevelCompletionEvent('matching'), null)
+
+  const completed = makeLevelSession({ sessionId: 'level-10-complete-once', level: 10 })
+  storage.saveSessionOnce(completed, 2000)
+  storage.saveSessionOnce(completed, 3000)
+  assert.equal(storage.loadProfile().levelProgress['11'], 0)
+  const event = storage.consumeLevelCompletionEvent('matching')
+  assert.equal(event.promotion, true)
+  assert.equal(storage.consumeLevelCompletionEvent('matching'), null)
+})
+
+test('零星通关仍记录完成并解锁下一关且不降低历史星级', () => {
+  const values = new Map()
+  global.wx = {
+    getStorageSync: key => values.get(key),
+    setStorageSync: (key, value) => values.set(key, structuredClone(value)),
+    showToast: () => {},
+  }
+  const storage = require('../.test-build/services/storage.js')
+  const first = storage.saveSessionOnce(makeLevelSession({
+    sessionId: 'level-1-zero-star', level: 1, correctCount: 0,
+  }), 1000)
+  assert.equal(first.stars, 0)
+  let profile = storage.loadProfile()
+  assert.deepEqual(profile.completedLevels, [1])
+  assert.equal(profile.levelProgress['1'], 0)
+  assert.equal(profile.levelProgress['2'], 0)
+
+  storage.saveSessionOnce(makeLevelSession({
+    sessionId: 'level-1-three-star', level: 1, correctCount: 20,
+  }), 2000)
+  profile = storage.loadProfile()
+  assert.equal(profile.levelProgress['1'], 3)
+  storage.saveSessionOnce(makeLevelSession({
+    sessionId: 'level-1-one-star', level: 1, correctCount: 12,
+  }), 3000)
+  assert.equal(storage.loadProfile().levelProgress['1'], 3)
+})
+
+test('章末首次通关仅产生一次晋级事件且配对与四选一进度独立', () => {
+  const matchingProgress = Object.fromEntries(
+    Array.from({ length: 10 }, (_, index) => [String(index + 1), index < 9 ? 2 : 0]),
+  )
+  const values = new Map([['wordmatch:v2:profile', {
+    schemaVersion: 2,
+    wordProgressById: {},
+    learnedWordIds: [],
+    dailyStats: {},
+    levelProgress: matchingProgress,
+    quizLevelProgress: { '1': 0 },
+    completedLevels: Array.from({ length: 9 }, (_, index) => index + 1),
+    quizCompletedLevels: [],
+    sessionHistory: [],
+  }]])
+  global.wx = {
+    getStorageSync: key => values.get(key),
+    setStorageSync: (key, value) => values.set(key, structuredClone(value)),
+    showToast: () => {},
+  }
+  const storage = require('../.test-build/services/storage.js')
+  storage.saveSessionOnce(makeLevelSession({
+    sessionId: 'chapter-one-complete', level: 10, correctCount: 20,
+  }), 1000)
+  const event = storage.consumeLevelCompletionEvent('matching')
+  assert.equal(event.level, 10)
+  assert.equal(event.firstCompletion, true)
+  assert.equal(event.unlockedNext, true)
+  assert.equal(event.promotion, true)
+  assert.equal(storage.consumeLevelCompletionEvent('matching'), null)
+  let profile = storage.loadProfile()
+  assert.equal(profile.levelProgress['11'], 0)
+  assert.deepEqual(profile.quizLevelProgress, { '1': 0 })
+
+  storage.saveSessionOnce(makeLevelSession({
+    sessionId: 'chapter-one-replay', level: 10, correctCount: 16,
+  }), 2000)
+  const replayEvent = storage.consumeLevelCompletionEvent('matching')
+  assert.equal(replayEvent.firstCompletion, false)
+  assert.equal(replayEvent.unlockedNext, false)
+  assert.equal(replayEvent.promotion, false)
+  profile = storage.loadProfile()
+  assert.equal(profile.levelProgress['10'], 3)
+})
+
+test('第100关完成后不创建越界关卡', () => {
+  const progress = Object.fromEntries(
+    Array.from({ length: 100 }, (_, index) => [String(index + 1), index < 99 ? 1 : 0]),
+  )
+  const values = new Map([['wordmatch:v2:profile', {
+    schemaVersion: 2,
+    wordProgressById: {}, learnedWordIds: [], dailyStats: {},
+    levelProgress: progress,
+    completedLevels: Array.from({ length: 99 }, (_, index) => index + 1),
+    sessionHistory: [],
+  }]])
+  global.wx = {
+    getStorageSync: key => values.get(key),
+    setStorageSync: (key, value) => values.set(key, structuredClone(value)),
+    showToast: () => {},
+  }
+  const storage = require('../.test-build/services/storage.js')
+  storage.saveSessionOnce(makeLevelSession({
+    sessionId: 'final-level', level: 100, correctCount: 20,
+  }), 1000)
+  const profile = storage.loadProfile()
+  const event = storage.consumeLevelCompletionEvent('matching')
+  assert.equal(profile.levelProgress['101'], undefined)
+  assert.equal(profile.completedLevels.includes(100), true)
+  assert.equal(event.unlockedNext, false)
+  assert.equal(event.promotion, false)
 })

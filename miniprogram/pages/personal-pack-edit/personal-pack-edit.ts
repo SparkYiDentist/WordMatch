@@ -1,6 +1,6 @@
 import { getWordById, lookupWord } from '../../services/vocabulary-service'
 import { openDictionaryOverlay } from '../../utils/dictionary-overlay'
-import { extractWordTextFromPdf } from '../../services/pdf-import'
+import { extractWordTextFromPdf } from './pdf-import'
 import {
   getPersonalWordPack,
   hasMeaningConflicts,
@@ -10,6 +10,7 @@ import {
   ImportIssue,
   ImportedWordRecord,
   ImportStatus,
+  normalizeImportedPhonetic,
   parseMeanings,
   parseWordText,
   resolveImportedWords,
@@ -30,6 +31,7 @@ interface EditPageData {
   pasteText: string
   pastePlaceholder: string
   manualEnglish: string
+  manualPhonetic: string
   manualMeaning: string
   manualFullMeaning: string
   manualCandidates: RecordView['candidates']
@@ -79,6 +81,7 @@ const mergeRecord = (target: ImportedWordRecord, incoming: ImportedWordRecord): 
   })
   target.meanings = merged
   target.fullMeaning = merged.join('；') || target.fullMeaning
+  if (!target.phonetic && incoming.phonetic) target.phonetic = incoming.phonetic
   target.systemWordId = target.systemWordId || incoming.systemWordId
   if (incoming.source !== 'dictionary') {
     target.matchMeaning = incoming.matchMeaning
@@ -107,11 +110,13 @@ Page<EditPageData, {
   lookupPasted(): void
   chooseFile(): void
   inputManualEnglish(event: WechatMiniprogram.Input): void
+  inputManualPhonetic(event: WechatMiniprogram.Input): void
   inputManualMeaning(event: WechatMiniprogram.Input): void
   inputManualFullMeaning(event: WechatMiniprogram.Input): void
   lookupManual(): void
   addManual(): void
   editEnglish(event: WechatMiniprogram.Input): void
+  editPhonetic(event: WechatMiniprogram.Input): void
   editMeaning(event: WechatMiniprogram.Input): void
   editFullMeaning(event: WechatMiniprogram.Input): void
   removeRecord(event: WechatMiniprogram.TouchEvent): void
@@ -122,8 +127,8 @@ Page<EditPageData, {
 }>({
   data: {
     packId: '', name: '', method: 'paste', pasteText: '',
-    pastePlaceholder: 'abandon\nachieve - 实现；达到\nwell-being - 幸福；福祉',
-    manualEnglish: '', manualMeaning: '',
+    pastePlaceholder: 'abandon - /əˈbændən/ - 放弃；抛弃\nachieve - /əˈtʃiːv/ - 实现；达到\nwell-being - /ˌwel ˈbiːɪŋ/ - 幸福；福祉',
+    manualEnglish: '', manualPhonetic: '', manualMeaning: '',
     manualFullMeaning: '', manualCandidates: [], manualSystemWordId: '', manualLookupText: '', processing: false, saving: false,
     processedText: '', duplicateCount: 0, mergedMeaningCount: 0, invalidCount: 0, issueText: '', addedCount: 0, existingCount: 0, totalCount: 0, matchedCount: 0,
     notFoundCount: 0, validCount: 0, reviewCount: 0,
@@ -144,12 +149,13 @@ Page<EditPageData, {
           const meanings = entry.meanings?.length ? entry.meanings : parseMeanings(fullMeaning || matchMeaning)
           const lookup = lookupWord(english)
           return {
-            english, meanings, matchMeaning, fullMeaning, systemWordId: entry.systemWordId || entry.originalDictionaryId,
+            english, phonetic: entry.phonetic || system?.phonetic, meanings, matchMeaning, fullMeaning,
+            systemWordId: entry.systemWordId || entry.originalDictionaryId,
             status: entry.source && entry.source !== 'dictionary' ? 'manual' as const : 'matched' as const,
             source: entry.source || (entry.matchMeaningOverride ? 'manual' as const : 'dictionary' as const),
             candidates: lookup.candidates.map(word => ({
               id: word.id, matchMeaning: word.matchMeaning, fullMeaning: word.fullMeaning,
-              partOfSpeech: word.partOfSpeech || '',
+              partOfSpeech: word.partOfSpeech || '', phonetic: word.phonetic,
             })),
           }
         })
@@ -305,6 +311,7 @@ Page<EditPageData, {
   inputManualEnglish(event) {
     this.setData({ manualEnglish: event.detail.value, manualCandidates: [], manualSystemWordId: '', manualLookupText: '' })
   },
+  inputManualPhonetic(event) { this.setData({ manualPhonetic: event.detail.value }) },
   inputManualMeaning(event) { this.setData({ manualMeaning: event.detail.value }) },
   inputManualFullMeaning(event) { this.setData({ manualFullMeaning: event.detail.value }) },
   lookupManual() {
@@ -321,11 +328,12 @@ Page<EditPageData, {
     }
     const candidates = result.candidates.map(word => ({
       id: word.id, matchMeaning: word.matchMeaning, fullMeaning: word.fullMeaning,
-      partOfSpeech: word.partOfSpeech || '',
+      partOfSpeech: word.partOfSpeech || '', phonetic: word.phonetic,
     }))
     const candidate = candidates[0]
     this.setData({
       manualCandidates: candidates,
+      manualPhonetic: candidate.phonetic || '',
       manualMeaning: candidate.matchMeaning,
       manualFullMeaning: candidate.fullMeaning,
       manualSystemWordId: candidate.id,
@@ -341,12 +349,13 @@ Page<EditPageData, {
       wx.showToast({ title: '该英文已在词包中', icon: 'none' }); return
     }
     records.push({
-      english, meanings, matchMeaning, fullMeaning: this.data.manualFullMeaning.trim() || meanings.join('；'),
+      english, phonetic: normalizeImportedPhonetic(this.data.manualPhonetic), meanings, matchMeaning,
+      fullMeaning: this.data.manualFullMeaning.trim() || meanings.join('；'),
       systemWordId: this.data.manualSystemWordId || undefined, status: 'manual', source: 'manual',
       candidates: this.data.manualCandidates,
     })
     this.setData({
-      manualEnglish: '', manualMeaning: '', manualFullMeaning: '', manualCandidates: [],
+      manualEnglish: '', manualPhonetic: '', manualMeaning: '', manualFullMeaning: '', manualCandidates: [],
       manualSystemWordId: '', manualLookupText: '',
     })
     this.refreshRecords(this.data.visibleCount)
@@ -357,7 +366,7 @@ Page<EditPageData, {
     const lookup = lookupWord(english)
     const candidates = lookup.candidates.map(word => ({
       id: word.id, matchMeaning: word.matchMeaning, fullMeaning: word.fullMeaning,
-      partOfSpeech: word.partOfSpeech || '',
+      partOfSpeech: word.partOfSpeech || '', phonetic: word.phonetic,
     }))
     const first = lookup.candidates[0]
     const current = records[index]
@@ -365,6 +374,7 @@ Page<EditPageData, {
     records[index] = first ? {
       ...current,
       english,
+      phonetic: current.phonetic || first.phonetic,
       systemWordId: first.id,
       meanings: hasUserMeaning ? current.meanings : (first.matchMeanings?.length ? first.matchMeanings : [first.matchMeaning]),
       matchMeaning: hasUserMeaning ? current.matchMeaning : first.matchMeaning,
@@ -379,6 +389,11 @@ Page<EditPageData, {
       fullMeaning: hasUserMeaning ? current.fullMeaning : '',
       status: hasUserMeaning ? 'manual' : 'not_found', source: hasUserMeaning ? current.source : 'dictionary', candidates,
     }
+    this.refreshRecords(this.data.visibleCount)
+  },
+  editPhonetic(event) {
+    const index = Number(event.currentTarget.dataset.index)
+    records[index] = { ...records[index], phonetic: normalizeImportedPhonetic(event.detail.value) || undefined }
     this.refreshRecords(this.data.visibleCount)
   },
   editMeaning(event) {

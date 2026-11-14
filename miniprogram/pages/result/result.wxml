@@ -4,8 +4,8 @@
       <text class="result-card__score type-stat">{{result.firstTryAccuracy}}%</text>
       <text class="result-card__unit type-meta">首次正确率</text>
     </view>
-    <view class="result-card__eyebrow type-eyebrow">SESSION COMPLETE</view>
-    <view class="result-card__title type-page-title">{{result.completedWords > 0 ? '这一轮，记住了。' : '学习记录已保存'}}</view>
+    <view class="result-card__eyebrow type-eyebrow">{{result.mode === 'level' ? 'LEVEL ' + levelLabel : 'SESSION COMPLETE'}}</view>
+    <view class="result-card__title type-page-title">{{result.mode === 'level' ? completionTitle : (result.completedWords > 0 ? '这一轮，记住了。' : '学习记录已保存')}}</view>
     <view wx:if="{{result.mode === 'level'}}" class="result-stars">
       <text class="{{result.stars >= 1 ? 'result-star--on' : ''}}">★</text>
       <text class="{{result.stars >= 2 ? 'result-star--on' : ''}}">★</text>
@@ -19,7 +19,8 @@
     </view>
   </view>
   <view wx:else class="empty-result type-body">暂无可显示的学习结果</view>
-  <button wx:if="{{result}}" class="primary-button button-base button-primary" bindtap="replay">再学一次</button>
+  <button wx:if="{{result && result.mode === 'level'}}" class="primary-button button-base button-primary adventure-button" bindtap="continueAdventure">继续冒险</button>
+  <button wx:if="{{result}}" class="{{result.mode === 'level' ? 'secondary-button button-secondary' : 'primary-button button-primary'}} button-base" bindtap="replay">{{result.mode === 'level' ? '再次挑战' : '再学一次'}}</button>
   <button class="secondary-button button-base button-secondary" bindtap="goHome">返回首页</button>
 </view>
 <global-dictionary id="globalDictionary" />

@@ -1,4 +1,5 @@
-import { BookId, GameMode, SessionRecord, SessionStats, UserProfile, WordProgress } from '../engine/types'
+import { LEVEL_COUNT, LEVELS_PER_CHAPTER } from '../engine/modes'
+import { BookId, GameMode, LevelCompletionEvent, PlayType, SessionRecord, SessionStats, UserProfile, WordProgress } from '../engine/types'
 import { applyWordAttempt, isActiveWrongProgress, toSessionRecord } from '../engine/review'
 import { LEGACY_WORD_ID_MAP } from '../data/vocabulary/generated-meta'
 import {
@@ -15,6 +16,8 @@ const LAST_RESULT_KEY = 'wordmatch:v1:lastResult'
 const CHECK_IN_KEY = 'wordmatch:v1:checkIn'
 const SETTINGS_KEY = 'wordmatch:v2:settings'
 const AMBIENT_SETTINGS_KEY = 'wordmatch:v2:ambientSettings'
+const LEVEL_COMPLETION_EVENT_KEY = 'wordmatch:v2:levelCompletionEvent'
+const LEVEL_COMPLETION_CONSUMED_KEY = 'wordmatch:v2:levelCompletionConsumed'
 
 export interface AmbientSettings {
   soundId: AmbientSoundId
@@ -85,6 +88,8 @@ export const createDefaultProfile = (): UserProfile => ({
   dailyWrongWordIds: {},
   levelProgress: { '1': 0 },
   quizLevelProgress: { '1': 0 },
+  completedLevels: [],
+  quizCompletedLevels: [],
   sessionHistory: [],
 })
 
@@ -140,6 +145,7 @@ const migrateLegacyProfile = (legacy: LegacyProfile): UserProfile => {
     }])),
     dailyWrongWordIds: {},
     levelProgress: { ...legacy.levelProgress },
+    completedLevels: [],
     sessionHistory: [...legacy.sessionHistory],
     ...(Object.keys(legacyUnmappedProgress).length ? { legacyUnmappedProgress } : {}),
   }
@@ -166,6 +172,56 @@ export const saveProfile = (profile: UserProfile): void => {
     wx.setStorageSync(PROFILE_KEY, profile)
   } catch (_error) {
     wx.showToast({ title: '学习记录保存失败', icon: 'none' })
+  }
+}
+
+const isMatchingRecord = (record: SessionRecord): boolean => (record.playType || 'matching') === 'matching'
+
+export const getCompletedLevels = (
+  profile: UserProfile,
+  playType: PlayType = 'matching',
+): number[] => {
+  const progress = playType === 'quiz' ? (profile.quizLevelProgress || { '1': 0 }) : profile.levelProgress
+  const explicit = playType === 'quiz' ? profile.quizCompletedLevels : profile.completedLevels
+  const completed = new Set((explicit || []).filter(level => level >= 1 && level <= LEVEL_COUNT))
+  const unlocked = Object.keys(progress)
+    .map(Number)
+    .filter(level => Number.isInteger(level) && level >= 1 && level <= LEVEL_COUNT)
+  const highestUnlocked = unlocked.length ? Math.max(...unlocked) : 1
+  for (let level = 1; level < highestUnlocked; level += 1) completed.add(level)
+  Object.entries(progress).forEach(([key, stars]) => {
+    const level = Number(key)
+    if (level >= 1 && level <= LEVEL_COUNT && Number(stars) > 0) completed.add(level)
+  })
+  profile.sessionHistory.forEach(record => {
+    if (record.mode !== 'level' || !record.level) return
+    if (record.levelCompleted === false) return
+    const recordMatches = playType === 'quiz' ? record.playType === 'quiz' : isMatchingRecord(record)
+    if (recordMatches && record.level <= LEVEL_COUNT) completed.add(record.level)
+  })
+  return [...completed].sort((left, right) => left - right)
+}
+
+const saveLevelCompletionEvent = (event: LevelCompletionEvent): void => {
+  try {
+    const stored = wx.getStorageSync(LEVEL_COMPLETION_EVENT_KEY) as Partial<Record<PlayType, LevelCompletionEvent>> | undefined
+    wx.setStorageSync(LEVEL_COMPLETION_EVENT_KEY, { ...(stored || {}), [event.playType]: event })
+  } catch (_error) {
+    // The learning record is already saved; animation state is best effort only.
+  }
+}
+
+export const consumeLevelCompletionEvent = (playType: PlayType): LevelCompletionEvent | null => {
+  try {
+    const stored = wx.getStorageSync(LEVEL_COMPLETION_EVENT_KEY) as Partial<Record<PlayType, LevelCompletionEvent>> | undefined
+    const event = stored && stored[playType]
+    if (!event || typeof event.sessionId !== 'string') return null
+    const consumed = wx.getStorageSync(LEVEL_COMPLETION_CONSUMED_KEY) as Partial<Record<PlayType, string>> | undefined
+    if (consumed && consumed[playType] === event.sessionId) return null
+    wx.setStorageSync(LEVEL_COMPLETION_CONSUMED_KEY, { ...(consumed || {}), [playType]: event.sessionId })
+    return event
+  } catch (_error) {
+    return null
   }
 }
 
@@ -344,19 +400,45 @@ export const saveSessionOnce = (stats: SessionStats, now: number = Date.now()): 
   const levelProgress = isQuiz
     ? { ...(profile.quizLevelProgress || { '1': 0 }) }
     : { ...profile.levelProgress }
-  if (record.mode === 'level' && record.level) {
+  const playType: PlayType = isQuiz ? 'quiz' : 'matching'
+  const completedLevels = new Set(getCompletedLevels(profile, playType))
+  let completionEvent: LevelCompletionEvent | null = null
+  if (record.mode === 'level' && record.level && record.levelCompleted === true) {
     const levelKey = String(record.level)
-    levelProgress[levelKey] = Math.max(levelProgress[levelKey] || 0, record.stars)
-    if (record.level < 10 && levelProgress[String(record.level + 1)] === undefined) {
+    const previousStars = levelProgress[levelKey] || 0
+    const firstCompletion = !completedLevels.has(record.level)
+    levelProgress[levelKey] = Math.max(previousStars, record.stars)
+    completedLevels.add(record.level)
+    let unlockedNext = false
+    if (record.level < LEVEL_COUNT && levelProgress[String(record.level + 1)] === undefined) {
       levelProgress[String(record.level + 1)] = 0
+      unlockedNext = true
+    }
+    completionEvent = {
+      sessionId: record.sessionId,
+      playType,
+      level: record.level,
+      previousStars,
+      stars: levelProgress[levelKey],
+      firstCompletion,
+      unlockedNext,
+      promotion: firstCompletion
+        && unlockedNext
+        && record.level % LEVELS_PER_CHAPTER === 0,
     }
   }
   saveProfile({
     ...profile,
     ...(isQuiz ? { quizLevelProgress: levelProgress } : { levelProgress }),
+    ...(isQuiz
+      ? { quizCompletedLevels: [...completedLevels].sort((left, right) => left - right) }
+      : { completedLevels: [...completedLevels].sort((left, right) => left - right) }),
     sessionHistory: [record, ...profile.sessionHistory].slice(0, 50),
   })
-  wx.setStorageSync(LAST_RESULT_KEY, record)
+  if (record.mode !== 'level' || record.levelCompleted === true) {
+    wx.setStorageSync(LAST_RESULT_KEY, record)
+  }
+  if (completionEvent) saveLevelCompletionEvent(completionEvent)
   return record
 }
 
@@ -388,7 +470,7 @@ export const getPreferredBook = (): BookId => {
     const stored: unknown = wx.getStorageSync(SETTINGS_KEY)
     if (stored && typeof stored === 'object') {
       const bookId = (stored as { bookId?: unknown }).bookId
-      if (bookId === 'high_school' || bookId === 'cet4' || bookId === 'cet6') return bookId
+      if (bookId === 'high_school' || bookId === 'cet4' || bookId === 'cet6' || bookId === 'medical') return bookId
     }
   } catch (_error) {
     // Settings are optional; fall back to the high-school book.

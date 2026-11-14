@@ -36,6 +36,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--only", help="Comma-separated words for a sample run")
     parser.add_argument("--limit", type=int, default=0)
+    parser.add_argument(
+        "--extend-existing",
+        action="store_true",
+        help="Append newly requested words to a compatible existing manifest.",
+    )
     return parser.parse_args()
 
 
@@ -180,8 +185,16 @@ def main() -> int:
     failures: dict[str, str] = {}
     if manifest_path.exists():
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        if manifest.get("generation") != generation or manifest.get("requestedWords") != len(words):
+        if manifest.get("generation") != generation:
             raise ValueError("Existing manifest uses different generation settings")
+        if manifest.get("requestedWords") != len(words):
+            if not args.extend_existing:
+                raise ValueError("Existing manifest has a different word set; pass --extend-existing to append words")
+            existing_words = set(manifest.get("files", {}))
+            if not existing_words.issubset(words):
+                raise ValueError("Extended word set would remove entries from the existing manifest")
+            manifest["requestedWords"] = len(words)
+            atomic_json_write(manifest_path, manifest)
         if failures_path.exists():
             failures = json.loads(failures_path.read_text(encoding="utf-8"))
     else:

@@ -12,9 +12,9 @@
     </view>
 
     <view wx:if="{{method === 'paste'}}" class="import-panel">
-      <text class="import-guide">每行一条。只需填写正确的英文，系统会自动检索中文释义；词库未收录时也可直接附带中文。</text>
+      <text class="import-guide">每行一条，推荐格式：单词 - 音标 - 释义。只填正确英文时，系统会自动补全已有音标和中文释义。</text>
       <textarea class="paste-area" value="{{pasteText}}" maxlength="20000" placeholder="{{pastePlaceholder}}" bindinput="inputPaste"></textarea>
-      <text class="format-hint">中英可用 -、:、：或 — 分隔；多个释义用分号分隔，也兼容 Tab 与 CSV 两列。</text>
+      <text class="format-hint">音标建议写在 / / 或 [ ] 中；多个释义用分号分隔，也兼容 Tab、CSV 三列。</text>
       <button class="button-base button-primary" loading="{{processing}}" disabled="{{processing}}" bindtap="lookupPasted">识别内容</button>
     </view>
 
@@ -25,11 +25,11 @@
       <text class="format-hint">TXT、CSV 需为 UTF-8 且不超过 1 MB；PDF 不超过 5 MB，仅支持可复制文字的文本型文件。单次最多 1000 条。</text>
       <view class="content-format">
         <view class="content-format__head"><text>内容格式</text><text>每行一条</text></view>
+        <view class="content-format__row"><text class="content-format__tag">推荐格式</text><text class="content-format__sample">abandon - /əˈbændən/ - 放弃</text></view>
+        <view class="content-format__row"><text class="content-format__tag">Tab 三列</text><text class="content-format__sample">abandon ⇥ /əˈbændən/ ⇥ 放弃</text></view>
+        <view class="content-format__row"><text class="content-format__tag">CSV 三列</text><text class="content-format__sample">abandon,/əˈbændən/,放弃</text></view>
         <view class="content-format__row"><text class="content-format__tag">仅英文</text><text class="content-format__sample">abandon</text></view>
-        <view class="content-format__row"><text class="content-format__tag">中英对照</text><text class="content-format__sample">abandon - 放弃</text></view>
-        <view class="content-format__row"><text class="content-format__tag">Tab 两列</text><text class="content-format__sample">abandon ⇥ 放弃</text></view>
-        <view class="content-format__row"><text class="content-format__tag">CSV 两列</text><text class="content-format__sample">abandon,放弃</text></view>
-        <text class="content-format__tip">中文释义可省略，系统会自动检索；多个释义请用分号分隔。</text>
+        <text class="content-format__tip">音标和中文释义可省略，系统会优先从本地词库自动补全；多个释义请用分号分隔。</text>
       </view>
       <view class="pdf-hint"><text class="pdf-hint__badge">PDF</text><text>扫描件、照片生成或加密 PDF 暂不支持 OCR。</text></view>
       <button class="button-base button-primary" loading="{{processing}}" bindtap="chooseFile">选择文件</button>
@@ -38,6 +38,7 @@
     <view wx:else class="import-panel manual-panel">
       <view class="field"><text>英文单词或短语</text><view class="field__lookup"><input value="{{manualEnglish}}" placeholder="例如 ecosystem" bindinput="inputManualEnglish"/><button bindtap="lookupManual">检索</button></view></view>
       <view wx:if="{{manualLookupText}}" class="lookup-note {{manualSystemWordId ? 'lookup-note--matched' : 'lookup-note--missing'}}">{{manualLookupText}}</view>
+      <view class="field"><text>音标（可选）</text><input value="{{manualPhonetic}}" placeholder="例如 /ˈiːkəʊsɪstəm/" bindinput="inputManualPhonetic"/></view>
       <view class="field"><text>训练释义（第一项为主要释义）</text><input value="{{manualMeaning}}" placeholder="多个释义用分号隔开" bindinput="inputManualMeaning"/></view>
       <view class="field"><text>完整中文释义（可选）</text><textarea value="{{manualFullMeaning}}" maxlength="300" placeholder="可补充更完整的释义" bindinput="inputManualFullMeaning"></textarea></view>
       <button class="button-base button-primary" bindtap="addManual">加入结果列表</button>
@@ -65,6 +66,7 @@
         <view wx:for="{{visibleRecords}}" wx:key="recordIndex" class="record-card">
           <view class="record-card__head"><text class="record-number">{{item.recordIndex + 1}}</text><text class="record-status {{item.statusClass}}">{{item.statusLabel}}</text><button data-index="{{item.recordIndex}}" bindtap="removeRecord">删除</button></view>
           <view class="record-field"><text>英文</text><input value="{{item.english}}" data-index="{{item.recordIndex}}" bindblur="editEnglish"/></view>
+          <view class="record-field"><text>音标（可选）</text><input value="{{item.phonetic}}" placeholder="例如 /əˈbændən/" data-index="{{item.recordIndex}}" bindblur="editPhonetic"/></view>
           <view class="record-field"><text>主要释义 / 全部释义（分号隔开）</text><input value="{{item.fullMeaning}}" placeholder="未找到时请补充中文释义" data-index="{{item.recordIndex}}" bindblur="editMeaning"/></view>
           <text class="record-source">来源：{{item.source === 'dictionary' ? '本地词库' : (item.source === 'user_import' ? '用户导入' : '手动编辑')}}· 共 {{item.meanings.length}} 个释义</text>
         </view>

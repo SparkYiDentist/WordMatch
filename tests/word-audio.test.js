@@ -10,7 +10,7 @@ test('单词语音路径与已上传 manifest 的稳定 SHA-256 路径一致', (
   )
   assert.deepEqual(wordAudio.getWordAudioAsset(' Apple '), {
     key: '3a7bd3e2360a3d29eea436fc',
-    remoteUrl: 'https://raw.githubusercontent.com/SparkYiDentist/WordMatch/main/remote-assets/word-audio/audio/3a/3a7bd3e2360a3d29eea436fc.mp3',
+    remoteUrl: 'https://cdn.jsdelivr.net/gh/SparkYiDentist/WordMatch@main/remote-assets/word-audio/audio/3a/3a7bd3e2360a3d29eea436fc.mp3',
   })
 })
 
@@ -49,6 +49,9 @@ test('单词语音首次下载后复用本地缓存', async () => {
     }),
   }
 
+  await wordAudio.wordAudioService.preload(['apple', 'APPLE'])
+  assert.equal(downloads, 1)
+  assert.equal(plays, 0)
   assert.equal(await wordAudio.wordAudioService.play('apple'), true)
   assert.equal(await wordAudio.wordAudioService.play('APPLE'), true)
   assert.equal(downloads, 1)

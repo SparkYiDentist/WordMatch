@@ -11,6 +11,7 @@
       <button wx:if="{{isEndless}}" class="focus-button {{ambientPlaying ? 'focus-button--playing' : ''}}" bindtap="openFocusPanel" aria-label="沉浸学习">
         <view class="focus-button__icon"></view>
       </button>
+      <button class="practice-menu-button" bindtap="openPracticeMenu" aria-label="练习设置">⋮</button>
       <button class="pause-button" bindtap="openPause">暂停</button>
     </view>
   </view>
@@ -137,10 +138,10 @@
   <view wx:if="{{pauseVisible}}" class="pause-overlay">
     <view class="pause-sheet">
       <view class="pause-sheet__mark">Ⅱ</view>
-      <view class="pause-sheet__title type-dialog-title">先歇一会儿</view>
-      <view class="pause-sheet__desc type-body">本轮学习数据已保留，继续或保存退出都可以。</view>
+      <view class="pause-sheet__title type-dialog-title">{{isLevel ? '退出当前挑战？' : '先歇一会儿'}}</view>
+      <view class="pause-sheet__desc type-body">{{isLevel ? '本关尚未完成，退出后不会解锁下一关。' : '本轮学习数据已保留，继续或保存退出都可以。'}}</view>
       <view class="pause-sheet__actions">
-        <button class="pause-sheet__primary button-base button-primary" bindtap="resumeGame">继续学习</button>
+        <button class="pause-sheet__primary button-base button-primary" bindtap="resumeGame">{{isLevel ? '继续挑战' : '继续学习'}}</button>
         <button class="pause-sheet__secondary button-base button-secondary" bindtap="saveAndExit">保存并退出</button>
       </view>
     </view>

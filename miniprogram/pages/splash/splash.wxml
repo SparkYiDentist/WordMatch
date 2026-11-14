@@ -1,18 +1,86 @@
-<view class="splash {{leaving ? 'splash--leaving' : ''}}">
-  <image class="splash__image" src="{{coverSrc}}" mode="aspectFill" />
+<view
+  class="splash-legacy"
+  bindtouchstart="onTouchStart"
+  catchtouchmove="onTouchMove"
+  bindtouchend="onTouchEnd"
+  bindtouchcancel="onTouchEnd"
+>
+  <image class="splash__image" style="{{imageStyle}}" src="{{coverSrc}}" mode="aspectFill" />
   <view class="splash__shade"></view>
 
-  <view class="splash__brand-lockup">
-    <view class="splash__brand-mark">
-      <text class="splash__brand-letter splash__brand-letter--w">W</text>
-      <text class="splash__brand-letter splash__brand-letter--m">M</text>
-      <view class="splash__brand-axis"></view>
+  <view class="splash__garden" aria-hidden="true">
+    <view class="splash__sun" style="{{sunStyle}}"></view>
+    <view class="splash__cloud splash__cloud--one" style="{{cloudOneStyle}}"></view>
+    <view class="splash__cloud splash__cloud--two" style="{{cloudTwoStyle}}"></view>
+
+    <view class="splash__hill splash__hill--back" style="{{hillBackStyle}}"></view>
+    <view class="splash__hill splash__hill--middle" style="{{hillMiddleStyle}}"></view>
+    <view class="splash__hill splash__hill--front" style="{{hillFrontStyle}}"></view>
+
+    <view class="splash__word-sprout splash__word-sprout--learn" style="{{learnStyle}}">
+      <view class="splash__stem"></view>
+      <view class="splash__leaf splash__leaf--left"></view>
+      <view class="splash__leaf splash__leaf--right"></view>
+      <text class="splash__word-bloom">learn</text>
     </view>
-    <text class="splash__brand-title type-brand">WordMatch</text>
-    <text class="splash__brand-subtitle type-body">词碰词 · 让记忆自然发生</text>
+    <view class="splash__word-sprout splash__word-sprout--match" style="{{matchStyle}}">
+      <view class="splash__stem"></view>
+      <view class="splash__leaf splash__leaf--left"></view>
+      <view class="splash__leaf splash__leaf--right"></view>
+      <text class="splash__word-bloom">match</text>
+    </view>
+    <view class="splash__word-sprout splash__word-sprout--grow" style="{{growStyle}}">
+      <view class="splash__stem"></view>
+      <view class="splash__leaf splash__leaf--left"></view>
+      <view class="splash__leaf splash__leaf--right"></view>
+      <text class="splash__word-bloom">grow</text>
+    </view>
+
+    <view class="splash__firefly splash__firefly--one" style="{{fireflyStyle}}"></view>
+    <view class="splash__firefly splash__firefly--two" style="{{fireflyStyle}}"></view>
+    <view class="splash__firefly splash__firefly--three" style="{{fireflyStyle}}"></view>
   </view>
 
-  <view class="splash__content">
+  <view class="splash__reveal splash__reveal--top"></view>
+  <view class="splash__reveal splash__reveal--bottom"></view>
+  <view class="splash__halo splash__halo--one"></view>
+  <view class="splash__halo splash__halo--two"></view>
+
+  <view class="splash__brand-lockup">
+    <view class="splash__brand-stage" style="{{brandStageStyle}}">
+      <view class="splash__brand-orbit" style="{{brandOrbitStyle}}"></view>
+      <view class="splash__brand-mark" style="{{brandMarkStyle}}">
+        <view class="splash__brand-face splash__brand-face--back">
+          <text class="splash__brand-question">?</text>
+        </view>
+        <view class="splash__brand-face splash__brand-face--front">
+          <text class="splash__brand-letter splash__brand-letter--w">W</text>
+          <text class="splash__brand-letter splash__brand-letter--m">M</text>
+          <view class="splash__brand-axis" style="{{brandAxisStyle}}"></view>
+        </view>
+      </view>
+      <view class="splash__brand-ping"></view>
+    </view>
+
+    <view class="splash__brand-copy" style="{{brandCopyStyle}}">
+      <image
+        class="splash__brand-title"
+        src="/assets/brand-wordmatch.png"
+        mode="widthFix"
+        aria-label="WordMatch"
+      />
+      <text class="splash__brand-subtitle type-body">词碰词 · 让记忆自然发生</text>
+    </view>
+  </view>
+
+  <view class="splash__path" aria-hidden="true">
+    <view class="splash__path-line splash__path-line--vertical" style="{{pathVerticalStyle}}"></view>
+    <view class="splash__path-line splash__path-line--horizontal" style="{{pathHorizontalStyle}}"></view>
+    <view class="splash__path-dot splash__path-dot--start" style="{{pathStartDotStyle}}"></view>
+    <view class="splash__path-dot splash__path-dot--end" style="{{pathEndDotStyle}}"></view>
+  </view>
+
+  <view class="splash__content" style="{{contentStyle}}">
     <view class="splash__date-row">
       <text class="splash__date">{{dateText}}</text>
       <text class="splash__weekday">{{weekdayText}}</text>
@@ -20,5 +88,91 @@
     <view class="splash__line"></view>
     <text class="splash__quote-en type-page-title">{{englishQuote}}</text>
     <text class="splash__quote-zh type-body">{{chineseQuote}}</text>
+    <view class="splash__progress" aria-hidden="true">
+      <view class="splash__progress-fill" style="{{progressFillStyle}}"></view>
+    </view>
+  </view>
+
+  <view class="splash__gesture-hint" style="{{hintStyle}}" aria-hidden="true">
+    <view class="splash__gesture-track">
+      <view class="splash__gesture-arrow" style="{{hintArrowStyle}}">↓</view>
+    </view>
+    <text class="splash__gesture-copy">向下滑动 · 唤醒记忆花园</text>
+  </view>
+</view>
+
+<view
+  class="air-splash {{dragging ? 'air-splash--dragging' : ''}} {{settling ? 'air-splash--settling' : ''}} {{completing ? 'air-splash--completing' : ''}} {{leaving ? 'air-splash--leaving' : ''}}"
+  bindtouchstart="onTouchStart"
+  catchtouchmove="onTouchMove"
+  bindtouchend="onTouchEnd"
+  bindtouchcancel="onTouchEnd"
+>
+  <view class="air-splash__sky" style="{{skyStyle}}"></view>
+  <image class="air-splash__image" style="{{imageStyle}}" src="{{coverSrc}}" mode="aspectFill" />
+  <view class="air-splash__grain"></view>
+
+  <view class="air-splash__masthead">
+    <image class="air-splash__masthead-logo" src="/assets/brand-wordmatch.png" mode="widthFix" aria-label="WordMatch" />
+    <text class="air-splash__masthead-meta">DAILY WORD PRACTICE</text>
+  </view>
+
+  <view class="air-splash__hero" style="{{heroStyle}}">
+    <text class="air-splash__eyebrow">{{weekdayText}} · {{dateText}}</text>
+    <view class="air-splash__headline">
+      <text>Make room for</text>
+      <text>a new word.</text>
+    </view>
+    <text class="air-splash__intro">{{chineseQuote}}</text>
+  </view>
+
+  <view class="air-splash__meadow" aria-hidden="true">
+    <view class="air-splash__meadow-back" style="{{meadowBackStyle}}"></view>
+    <view class="air-splash__meadow-front" style="{{meadowFrontStyle}}"></view>
+
+    <view class="air-splash__mushrooms air-splash__mushrooms--left" style="{{mushroomStyle}}">
+      <view class="air-splash__mushroom air-splash__mushroom--small"><view class="air-splash__mushroom-cap"></view><view class="air-splash__mushroom-stem"></view></view>
+      <view class="air-splash__mushroom air-splash__mushroom--tall"><view class="air-splash__mushroom-cap"></view><view class="air-splash__mushroom-stem"></view></view>
+    </view>
+    <view class="air-splash__mushrooms air-splash__mushrooms--right" style="{{mushroomStyle}}">
+      <view class="air-splash__mushroom air-splash__mushroom--tall"><view class="air-splash__mushroom-cap"></view><view class="air-splash__mushroom-stem"></view></view>
+      <view class="air-splash__mushroom air-splash__mushroom--small"><view class="air-splash__mushroom-cap"></view><view class="air-splash__mushroom-stem"></view></view>
+    </view>
+
+    <view class="air-splash__butterfly air-splash__butterfly--one" style="{{butterflyOneStyle}}">
+      <view class="air-splash__wing air-splash__wing--left"></view><view class="air-splash__wing air-splash__wing--right"></view>
+    </view>
+    <view class="air-splash__butterfly air-splash__butterfly--two" style="{{butterflyTwoStyle}}">
+      <view class="air-splash__wing air-splash__wing--left"></view><view class="air-splash__wing air-splash__wing--right"></view>
+    </view>
+  </view>
+
+  <view class="air-splash__brand" style="{{brandStyle}}">
+    <view class="air-splash__brand-glow"></view>
+    <image class="air-splash__brand-image" style="{{brandImageStyle}}" src="/assets/brand-wordmatch.png" mode="widthFix" aria-label="WordMatch" />
+  </view>
+
+  <view class="air-splash__path" aria-hidden="true">
+    <view class="air-splash__path-one" style="{{pathOneStyle}}"></view>
+    <view class="air-splash__path-two" style="{{pathTwoStyle}}"></view>
+    <view class="air-splash__path-three" style="{{pathThreeStyle}}"></view>
+    <view class="air-splash__path-dot"></view>
+  </view>
+
+  <view class="air-splash__footer" style="{{footerStyle}}">
+    <view class="air-splash__footer-rule"></view>
+    <view class="air-splash__footer-row">
+      <text>WORDMATCH</text>
+      <text>LEARN · MATCH · REMEMBER</text>
+      <text>2026</text>
+    </view>
+    <text class="air-splash__footer-ready">READY TO BEGIN</text>
+  </view>
+
+  <view class="air-splash__gesture-hint" style="{{hintStyle}}" aria-hidden="true">
+    <text class="air-splash__gesture-copy">向下滑动</text>
+    <view class="air-splash__gesture-track">
+      <view class="air-splash__gesture-arrow" style="{{hintArrowStyle}}">↓</view>
+    </view>
   </view>
 </view>

@@ -1,9 +1,11 @@
-import { VOCABULARY_DATA, EncodedWord } from '../data/vocabulary/vocabulary-data'
+import { ALL_VOCABULARY_DATA } from '../data/vocabulary/all-vocabulary-data'
+import { MEDICAL_VOCABULARY_COUNT } from '../data/vocabulary/medical-vocabulary-data'
+import { EncodedWord } from '../data/vocabulary/vocabulary-data'
 import { BOOK_COUNTS } from '../data/vocabulary/generated-meta'
 import { BookId, Word } from '../engine/types'
 
-const BOOK_MASKS: Record<BookId, number> = { high_school: 1, cet4: 2, cet6: 4 }
-const BOOK_IDS: BookId[] = ['high_school', 'cet4', 'cet6']
+const BOOK_MASKS: Record<BookId, number> = { high_school: 1, cet4: 2, cet6: 4, medical: 8 }
+const BOOK_IDS: BookId[] = ['high_school', 'cet4', 'cet6', 'medical']
 const tupleIndexesByBook: Partial<Record<BookId, number[]>> = {}
 let tupleById: Map<string, EncodedWord> | null = null
 let tuplesByEnglish: Map<string, EncodedWord[]> | null = null
@@ -40,7 +42,7 @@ const indexesForBook = (bookId: BookId): number[] => {
   if (cached) return cached
   const mask = BOOK_MASKS[bookId]
   const indexes: number[] = []
-  VOCABULARY_DATA.forEach((tuple, index) => {
+  ALL_VOCABULARY_DATA.forEach((tuple, index) => {
     if ((tuple[6] & mask) !== 0) indexes.push(index)
   })
   tupleIndexesByBook[bookId] = indexes
@@ -121,7 +123,9 @@ const seededRandom = (seed: number): (() => number) => {
   }
 }
 
-export const getBookCount = (bookId: BookId): number => BOOK_COUNTS[bookId]
+export const getBookCount = (bookId: BookId): number => (
+  bookId === 'medical' ? MEDICAL_VOCABULARY_COUNT : BOOK_COUNTS[bookId]
+)
 
 export const getWords = (bookId: BookId, count: number): Word[] => getNextWords(bookId, count, [])
 
@@ -131,19 +135,19 @@ export const getNextWords = (
   excludeIds: readonly string[],
 ): Word[] => {
   if (count <= 0) return []
-  const tuples = shuffled(indexesForBook(bookId)).map(index => VOCABULARY_DATA[index])
+  const tuples = shuffled(indexesForBook(bookId)).map(index => ALL_VOCABULARY_DATA[index])
   return pickWords(tuples, count, excludeIds)
 }
 
 export const getLevelWords = (bookId: BookId, level: number, count: number = 20): Word[] => {
   const bookSeed = BOOK_IDS.indexOf(bookId) + 1
   const random = seededRandom((level * 7919) + (bookSeed * 104729))
-  const tuples = shuffled(indexesForBook(bookId), random).map(index => VOCABULARY_DATA[index])
+  const tuples = shuffled(indexesForBook(bookId), random).map(index => ALL_VOCABULARY_DATA[index])
   return pickWords(tuples, count, [])
 }
 
 export const getWordById = (wordId: string): Word | undefined => {
-  if (!tupleById) tupleById = new Map(VOCABULARY_DATA.map(tuple => [tuple[0], tuple]))
+  if (!tupleById) tupleById = new Map(ALL_VOCABULARY_DATA.map(tuple => [tuple[0], tuple]))
   const tuple = tupleById.get(wordId)
   return tuple ? decode(tuple) : undefined
 }
@@ -160,7 +164,7 @@ export const lookupWord = (english: string): WordLookupResult => {
   if (!normalized) return { query: english, normalized, found: false, candidates: [] }
   if (!tuplesByEnglish) {
     tuplesByEnglish = new Map<string, EncodedWord[]>()
-    VOCABULARY_DATA.forEach(tuple => {
+    ALL_VOCABULARY_DATA.forEach(tuple => {
       const key = normalizeEnglish(tuple[1])
       const existing = tuplesByEnglish!.get(key)
       if (existing) existing.push(tuple)
@@ -181,7 +185,7 @@ export const getAvailableWordIds = (
 ): string[] => {
   const learned = new Set(learnedIds)
   const wrong = new Set(wrongIds)
-  return VOCABULARY_DATA
+  return ALL_VOCABULARY_DATA
     .filter(tuple => bookId === 'all' || (tuple[6] & BOOK_MASKS[bookId]) !== 0)
     .map(tuple => tuple[0])
     .filter(id => scope === 'unlearned' ? !learned.has(id) : scope === 'wrong' ? wrong.has(id) : true)

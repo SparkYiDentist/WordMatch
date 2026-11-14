@@ -14,6 +14,7 @@ import {
 } from '../../services/search-history-service'
 import { releaseDictionaryIndex, searchDictionaryIndex } from '../../services/search-index-service'
 import { wordAudioService } from '../../services/word-audio-service'
+import { loadPracticeSettings } from '../../services/practice-settings'
 
 const debounceTimers = new WeakMap<object, number>()
 
@@ -189,7 +190,7 @@ Component({
     },
     playPronunciation() {
       const entry = this.data.selectedEntry
-      if (!entry || this.data.pronunciationLoading) return
+      if (!entry || !loadPracticeSettings().pronunciationEnabled || this.data.pronunciationLoading) return
       this.setData({ pronunciationLoading: true })
       wordAudioService.play(entry.headword).then(started => {
         this.setData({ pronunciationLoading: false })

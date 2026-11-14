@@ -1,6 +1,6 @@
 import { ambientAudioService } from './ambient-audio-service'
 
-const WORD_AUDIO_BASE_URL = 'https://raw.githubusercontent.com/SparkYiDentist/WordMatch/main/remote-assets/word-audio'
+const WORD_AUDIO_BASE_URL = 'https://cdn.jsdelivr.net/gh/SparkYiDentist/WordMatch@main/remote-assets/word-audio'
 const WORD_AUDIO_CACHE_VERSION = 'v1'
 
 const SHA256_INITIAL = [
@@ -141,6 +141,9 @@ class WordAudioService {
   private context: WechatMiniprogram.InnerAudioContext | null = null
   private requestId = 0
   private activePath = ''
+  private preloadQueue: string[] = []
+  private preloadKeys = new Set<string>()
+  private preloadTask: Promise<void> | null = null
 
   private readonly finish = (): void => {
     this.activePath = ''
@@ -195,6 +198,28 @@ class WordAudioService {
     } catch (_error) {
       if (requestId === this.requestId) this.finish()
       return false
+    }
+  }
+
+  preload(words: readonly string[]): Promise<void> {
+    words.forEach(word => {
+      const asset = getWordAudioAsset(word)
+      if (!asset || this.preloadKeys.has(asset.key)) return
+      this.preloadKeys.add(asset.key)
+      this.preloadQueue.push(word)
+    })
+    if (!this.preloadTask) {
+      this.preloadTask = this.drainPreloadQueue().finally(() => { this.preloadTask = null })
+    }
+    return this.preloadTask
+  }
+
+  private async drainPreloadQueue(): Promise<void> {
+    while (this.preloadQueue.length) {
+      const word = this.preloadQueue.shift()!
+      const asset = getWordAudioAsset(word)
+      try { await resolveAudioSource(word) } catch (_error) { /* Preloading is best-effort. */ }
+      if (asset) this.preloadKeys.delete(asset.key)
     }
   }
 

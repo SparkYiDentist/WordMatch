@@ -1,9 +1,9 @@
-import { VOCABULARY_DATA } from '../data/vocabulary/vocabulary-data'
+import { ALL_VOCABULARY_DATA } from '../data/vocabulary/all-vocabulary-data'
 import { BookId } from '../engine/types'
 import { DictionaryMatchKind, DictionarySearchHit } from './dictionary-types'
 
-const BOOK_IDS: BookId[] = ['high_school', 'cet4', 'cet6']
-const BOOK_MASKS: Record<BookId, number> = { high_school: 1, cet4: 2, cet6: 4 }
+const BOOK_IDS: BookId[] = ['high_school', 'cet4', 'cet6', 'medical']
+const BOOK_MASKS: Record<BookId, number> = { high_school: 1, cet4: 2, cet6: 4, medical: 8 }
 
 interface SearchRecord {
   id: string
@@ -33,7 +33,7 @@ const buildIndex = (): SearchIndex => {
   if (cachedIndex) return cachedIndex
   const records: SearchRecord[] = []
   const exact = new Map<string, number>()
-  VOCABULARY_DATA.forEach(tuple => {
+  ALL_VOCABULARY_DATA.forEach(tuple => {
     const normalized = normalizeEnglish(tuple[1])
     const existingIndex = exact.get(normalized)
     if (existingIndex !== undefined) {
@@ -43,7 +43,11 @@ const buildIndex = (): SearchIndex => {
       const existingCoverage = ((existing.representativeMask & 1) ? 1 : 0)
         + ((existing.representativeMask & 2) ? 1 : 0)
         + ((existing.representativeMask & 4) ? 1 : 0)
-      const tupleCoverage = ((tuple[6] & 1) ? 1 : 0) + ((tuple[6] & 2) ? 1 : 0) + ((tuple[6] & 4) ? 1 : 0)
+        + ((existing.representativeMask & 8) ? 1 : 0)
+      const tupleCoverage = ((tuple[6] & 1) ? 1 : 0)
+        + ((tuple[6] & 2) ? 1 : 0)
+        + ((tuple[6] & 4) ? 1 : 0)
+        + ((tuple[6] & 8) ? 1 : 0)
       if (tupleCoverage > existingCoverage) {
         existing.id = tuple[0]
         existing.matchMeaning = tuple[2]
@@ -207,7 +211,7 @@ export const searchDictionaryIndex = (query: string, limit: number = 24): Dictio
 
 export const getDictionaryIndexStats = (): { entries: number; sourceSenses: number } => {
   const index = buildIndex()
-  return { entries: index.records.length, sourceSenses: VOCABULARY_DATA.length }
+  return { entries: index.records.length, sourceSenses: ALL_VOCABULARY_DATA.length }
 }
 
 export const releaseDictionaryIndex = (): void => {

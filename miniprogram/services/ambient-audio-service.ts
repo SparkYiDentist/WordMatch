@@ -19,7 +19,7 @@ type StateListener = (state: AmbientAudioState) => void
 
 type AmbientSoundFileId = Exclude<AmbientSoundId, 'off'>
 
-const AMBIENT_ASSET_BASE_URL = 'https://raw.githubusercontent.com/SparkYiDentist/WordMatch/main/remote-assets/ambient'
+const AMBIENT_ASSET_BASE_URL = 'https://cdn.jsdelivr.net/gh/SparkYiDentist/WordMatch@main/remote-assets/ambient'
 const AMBIENT_CACHE_VERSION = 'v2'
 const ambientCacheDirectory = (): string => `${wx.env.USER_DATA_PATH}/wordmatch-cache/audio/ambient-${AMBIENT_CACHE_VERSION}`
 const ambientCachePath = (option: AmbientSoundOption): string => `${ambientCacheDirectory()}/${option.fileName}`
@@ -110,6 +110,9 @@ class AmbientAudioService {
   private ducked = false
   private playRequestId = 0
   private state: AmbientAudioState = { soundId: 'off', playing: false, loading: false, error: '' }
+  private preloadQueue: AmbientSoundFileId[] = []
+  private preloadIds = new Set<AmbientSoundFileId>()
+  private preloadTask: Promise<void> | null = null
 
   private readonly handlePlay = (): void => {
     this.updateState({ playing: true, loading: false, error: '' })
@@ -187,6 +190,29 @@ class AmbientAudioService {
         this.updateState({ playing: false, loading: false, error: '声音下载失败，请检查网络后重试' })
       }
       return false
+    }
+  }
+
+  preload(soundIds: readonly AmbientSoundId[]): Promise<void> {
+    soundIds.forEach(soundId => {
+      if (soundId === 'off' || this.preloadIds.has(soundId)) return
+      this.preloadIds.add(soundId)
+      this.preloadQueue.push(soundId)
+    })
+    if (!this.preloadTask) {
+      this.preloadTask = this.drainPreloadQueue().finally(() => { this.preloadTask = null })
+    }
+    return this.preloadTask
+  }
+
+  private async drainPreloadQueue(): Promise<void> {
+    while (this.preloadQueue.length) {
+      const soundId = this.preloadQueue.shift()!
+      const option = optionById(soundId)
+      if (option) {
+        try { await resolveAmbientSource(option) } catch (_error) { /* Preloading is best-effort. */ }
+      }
+      this.preloadIds.delete(soundId)
     }
   }
 
